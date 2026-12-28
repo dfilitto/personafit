@@ -1,7 +1,9 @@
 import {
+  calculateNextStreak,
   calculateWorkoutRewards,
   canUnlockPersona,
   getLevelFromXp,
+  isComebackUser,
 } from '../gamification';
 
 describe('gamification domain', () => {
@@ -26,6 +28,93 @@ describe('gamification domain', () => {
 
     it('clamps negative XP to 0', () => {
       expect(getLevelFromXp(-120).level).toBe(1);
+    });
+  });
+
+  describe('calculateNextStreak', () => {
+    it('starts streak at 1 on the first workout', () => {
+      expect(
+        calculateNextStreak({
+          currentStreak: 0,
+          lastWorkoutDate: null,
+          currentDate: '2026-12-28T10:00:00.000Z',
+        })
+      ).toEqual({
+        currentStreak: 1,
+        lastWorkoutDate: '2026-12-28',
+        streakIncremented: true,
+      });
+    });
+
+    it('keeps the same streak without incrementing when training twice on the same day', () => {
+      expect(
+        calculateNextStreak({
+          currentStreak: 3,
+          lastWorkoutDate: '2026-12-28',
+          currentDate: '2026-12-28T18:30:00.000Z',
+        })
+      ).toEqual({
+        currentStreak: 3,
+        lastWorkoutDate: '2026-12-28',
+        streakIncremented: false,
+      });
+    });
+
+    it('increments streak on consecutive calendar days', () => {
+      expect(
+        calculateNextStreak({
+          currentStreak: 2,
+          lastWorkoutDate: '2026-12-27',
+          currentDate: '2026-12-28T08:00:00.000Z',
+        })
+      ).toEqual({
+        currentStreak: 3,
+        lastWorkoutDate: '2026-12-28',
+        streakIncremented: true,
+      });
+    });
+
+    it('resets streak to 1 after missing one or more days', () => {
+      expect(
+        calculateNextStreak({
+          currentStreak: 6,
+          lastWorkoutDate: '2026-12-25',
+          currentDate: '2026-12-28T08:00:00.000Z',
+        })
+      ).toEqual({
+        currentStreak: 1,
+        lastWorkoutDate: '2026-12-28',
+        streakIncremented: true,
+      });
+    });
+  });
+
+  describe('isComebackUser', () => {
+    it('returns false when user has never worked out', () => {
+      expect(
+        isComebackUser({
+          lastWorkoutDate: null,
+          currentDate: '2026-12-28',
+        })
+      ).toBe(false);
+    });
+
+    it('returns true when gap is at least 3 days', () => {
+      expect(
+        isComebackUser({
+          lastWorkoutDate: '2026-12-25',
+          currentDate: '2026-12-28',
+        })
+      ).toBe(true);
+    });
+
+    it('returns false when user trained recently', () => {
+      expect(
+        isComebackUser({
+          lastWorkoutDate: '2026-12-27',
+          currentDate: '2026-12-28',
+        })
+      ).toBe(false);
     });
   });
 
@@ -56,6 +145,19 @@ describe('gamification domain', () => {
         'first_persona_workout',
         'streak_3',
       ]);
+    });
+
+    it('does not reapply streak bonus when training again on the same day', () => {
+      const result = calculateWorkoutRewards({
+        baseFitCoins: 50,
+        baseXp: 100,
+        newStreak: 3,
+        streakIncremented: false,
+      });
+
+      expect(result.fitCoins).toBe(50);
+      expect(result.xp).toBe(100);
+      expect(result.bonusesApplied).toEqual([]);
     });
   });
 
@@ -100,6 +202,21 @@ describe('gamification domain', () => {
       ).toEqual({
         canUnlock: false,
         reason: 'already_unlocked',
+      });
+    });
+
+    it('blocks unlocking when persona is coming soon', () => {
+      expect(
+        canUnlockPersona({
+          balance: 1000,
+          unlockCost: 800,
+          unlockedIds: ['ze_piquenique'],
+          personaId: 'trevo_negro',
+          comingSoon: true,
+        })
+      ).toEqual({
+        canUnlock: false,
+        reason: 'coming_soon',
       });
     });
   });

@@ -110,7 +110,7 @@ Com o celular e o computador na mesma rede Wi-Fi, leia o **QR Code** exibido no 
 
 - [x] **Fase 1:** Definição do produto, personas, gamificação e arquitetura ([especificação](./docs/PROJECT_SPEC.md))
 - [x] **Fase 2:** Setup Expo (JS), Expo Router, avatares, motor de gamificação, Jest, ESLint e CI no GitHub
-- [ ] **Fase 3:** Banco SQLite local, catálogo compartilhado de exercícios e fichas de treino das 4 personas
+- [x] **Fase 3:** Banco SQLite local, catálogo compartilhado de exercícios e fichas de treino das 4 personas
 - [ ] **Fase 4:** Player de treino (imagens, mini-vídeos, cronômetro e falas), recompensas reais em FitCoins, Loja e Histórico
 - [ ] **Fase 5:** Ampliação de testes automatizados e validação ponta a ponta em dispositivo real
 - [ ] **Fase 6:** Revisão final das artes, preparação e publicação na Google Play e App Store
