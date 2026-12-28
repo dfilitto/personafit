@@ -1,53 +1,123 @@
 # PersonaFit
 
-Aplicativo mobile de treinamento funcional e academia guiado por **personas com perfil psicológico próprio** e **gamificação com FitCoins**, desenvolvido em **React Native com Expo (JavaScript)**.
+![PersonaFit CI](https://github.com/dfilitto/personafit/actions/workflows/ci.yml/badge.svg)
+![Expo SDK](https://img.shields.io/badge/Expo-SDK%2058-000020?logo=expo&logoColor=white)
+![React Native](https://img.shields.io/badge/React%20Native-0.88-61DAFB?logo=react&logoColor=black)
+![JavaScript](https://img.shields.io/badge/JavaScript-ES2023-F7DF1E?logo=javascript&logoColor=black)
+![License](https://img.shields.io/badge/License-MIT-22C55E)
 
-## Conceito & Personas
+**PersonaFit** é um aplicativo mobile de treinamento funcional e academia desenvolvido do zero em **React Native + Expo (JavaScript)**, onde cada estilo de treino é guiado por uma **persona com visual e perfil psicológico próprios** — e cada treino concluído recompensa o usuário com **FitCoins** e **XP**.
 
-Cada persona define um estilo de treino, ritmo, tema visual e falas bem-humoradas em momentos-chave do treino, reaproveitando um catálogo compartilhado de exercícios (imagens e mini-vídeos):
+> 📄 **Especificação completa do projeto e arquitetura:** leia [docs/PROJECT_SPEC.md](./docs/PROJECT_SPEC.md)
 
-- **Zé Piquenique** — Treino leve e acolhedor para sair do sedentarismo (caminhada, mobilidade, agachamentos suaves).
-- **Zé Chorão** — *"Reclama, mas faz!"* Funcional curto e objetivo com humor rabugento para quem não ama treinar, mas cumpre a meta.
-- **Carecama** — Calistenia e corrida progressiva em níveis até o clássico desafio 100/100/100.
-- **Mestre Ki** — Academia, musculação e superação de carga com energia máxima.
-- **Trevo Negro** *(em breve — v1.1)* — HIIT extremo e resistência mental.
+---
 
-## Stack Técnica
+## 💡 A Ideia Central
 
-- **Framework:** React Native + Expo (SDK 58, JavaScript puro)
-- **Navegação:** Expo Router (`src/app/`)
-- **Banco local (Local-First):** `expo-sqlite` preparado para sincronização futura na nuvem
-- **Mídia:** `expo-video` e `expo-image`
-- **Qualidade:** ESLint (`eslint-config-expo`) + Jest (`jest-expo`) + React Native Testing Library
+Treinar não precisa ser genérico nem entediante. No **PersonaFit**, você escolhe o "alter ego" que mais combina com o seu momento atual — do recomeço leve e bem-humorado até fichas intensas de calistenia ou musculação:
 
-## Estrutura de Pastas
+- **Personalidade real:** cada persona tem seu jeito de falar antes do treino, no descanso, na conclusão e quando você volta após alguns dias parado.
+- **Reaproveitamento inteligente de mídia:** os exercícios (imagens e mini-vídeos demonstrativos) vivem em um catálogo único compartilhado entre todas as personas, mudando séries, ritmo e dicas conforme o personagem.
+- **Gamificação com FitCoins:** concluir treinos e manter ofensivas gera **FitCoins** (para desbloquear novas personas e recursos) e **XP** (para subir de nível).
+- **Local-First preparado para nuvem:** nasce 100% funcional offline com **SQLite** no dispositivo, já estruturado para futura sincronização online com acompanhamento da evolução dos participantes.
+
+---
+
+## 🎭 Elenco de Personas
+
+| Avatar | Persona | Estilo de Treino | Perfil Psicológico | Desbloqueio |
+| :---: | :--- | :--- | :--- | :---: |
+| <img src="./assets/personas/ze-piquenique.jpg" width="60" alt="Zé Piquenique" /> | **Zé Piquenique**<br/>*O Urso Tranquilão* | Leve & Recomeço (caminhada, mobilidade, agachamentos suaves) | Bonachão, acolhedor e sem pressão. Ideal para sair do sedentarismo. | **Grátis** |
+| <img src="./assets/personas/ze-chorao.jpg" width="60" alt="Zé Chorão" /> | **Zé Chorão**<br/>*Reclama, Mas Faz* | Funcional enxuto (15–20 min, direto ao ponto) | Pessimista cômico que reclama de cada série, mas sempre entrega a meta. | **150 FitCoins** |
+| <img src="./assets/personas/carecama.jpg" width="60" alt="Carecama" /> | **Carecama**<br/>*Só Um Treino Normal* | Calistenia & Corrida progressiva | Blasé e minimalista. Trata o treino pesado como rotina comum. | **400 FitCoins** |
+| <img src="./assets/personas/mestre-ki.jpg" width="60" alt="Mestre Ki" /> | **Mestre Ki**<br/>*Guerreiro da Gravidade* | Academia & Hipertrofia | Empolgado e focado em superar os próprios limites de carga. | **600 FitCoins** |
+| <img src="./assets/personas/trevo-negro.jpg" width="60" alt="Trevo Negro" /> | **Trevo Negro**<br/>*Nunca Desistir* | HIIT Extremo *(v1.1)* | Energia explosiva e determinação incansável. | **Em breve** |
+
+---
+
+## 🛠️ Stack Técnica
+
+| Camada | Tecnologia |
+| :--- | :--- |
+| **Framework Mobile** | React Native + Expo (SDK 58, JavaScript puro) |
+| **Navegação** | Expo Router (`src/app/`) |
+| **Banco de Dados Local** | `expo-sqlite` (Local-First com migrações versionadas) |
+| **Mídia (Imagens e Mini-Vídeos)** | `expo-image` e `expo-video` |
+| **Qualidade & Testes** | ESLint (`eslint-config-expo`), Jest (`jest-expo`), React Native Testing Library |
+| **CI/CD** | GitHub Actions ([.github/workflows/ci.yml](./.github/workflows/ci.yml)) |
+
+---
+
+## 📂 Estrutura do Projeto
 
 ```text
-src/
-├── app/                # Telas e rotas do Expo Router
-├── components/         # Componentes visuais reutilizáveis
-├── data/
-│   ├── catalog/        # Catálogo de personas, exercícios e treinos
-│   ├── database/       # SQLite, migrações e seed inicial
-│   └── repositories/   # Camada de acesso a dados (local -> nuvem)
-├── domain/             # Regras puras (FitCoins, XP, streak, falas)
-└── theme/              # Paleta de cores, espaçamentos e tipografia
+personafit/
+├── .github/workflows/    # Pipeline de CI (ESLint + Jest)
+├── assets/
+│   └── personas/         # Avatares das personas
+├── docs/
+│   └── PROJECT_SPEC.md   # Especificação completa, diagramas e roadmap
+├── src/
+│   ├── app/              # Telas e rotas do Expo Router
+│   ├── components/       # Componentes visuais reutilizáveis
+│   ├── data/
+│   │   ├── catalog/      # Catálogo de personas, exercícios e treinos
+│   │   ├── database/     # SQLite, migrações e seed inicial
+│   │   └── repositories/ # Camada de acesso a dados (local -> nuvem)
+│   ├── domain/           # Regras puras (FitCoins, XP, streak, falas) + testes
+│   └── theme/            # Paleta de cores e tokens visuais
+└── package.json
 ```
 
-## Como Rodar Localmente
+---
 
-1. Instale as dependências:
-   ```bash
-   npm install
-   ```
-2. Inicie o servidor de desenvolvimento:
-   ```bash
-   npm start
-   ```
-3. Abra o aplicativo **Expo Go** no seu celular (Android ou iOS) e leia o QR Code exibido no terminal.
+## 🚀 Como Rodar no Seu Celular
 
-## Scripts Disponíveis
+### Pré-requisitos
+- [Node.js](https://nodejs.org/) (v20+ recomendado)
+- Aplicativo **Expo Go** instalado no celular (Android ou iOS)
 
-- `npm start` — Inicia o Metro Bundler do Expo
-- `npm run lint` — Executa a verificação de código com ESLint
-- `npm test` — Executa os testes automatizados com Jest
+### Passo a passo
+```bash
+# 1. Clone o repositório
+git clone https://github.com/dfilitto/personafit.git
+cd personafit
+
+# 2. Instale as dependências
+npm install
+
+# 3. Inicie o servidor do Expo
+npm start
+```
+
+Com o celular e o computador na mesma rede Wi-Fi, leia o **QR Code** exibido no terminal pelo **Expo Go** (Android) ou pela **Câmera** (iOS).
+
+> Se sua rede bloquear conexões locais, rode `npx expo start --tunnel`.
+
+---
+
+## 🧪 Scripts Disponíveis
+
+| Comando | Descrição |
+| :--- | :--- |
+| `npm start` | Inicia o servidor de desenvolvimento do Expo |
+| `npm run lint` | Executa a validação de código com ESLint |
+| `npm test` | Executa os testes automatizados com Jest |
+
+---
+
+## 🗺️ Roadmap do Projeto
+
+- [x] **Fase 1:** Definição do produto, personas, gamificação e arquitetura ([especificação](./docs/PROJECT_SPEC.md))
+- [x] **Fase 2:** Setup Expo (JS), Expo Router, avatares, motor de gamificação, Jest, ESLint e CI no GitHub
+- [ ] **Fase 3:** Banco SQLite local, catálogo compartilhado de exercícios e fichas de treino das 4 personas
+- [ ] **Fase 4:** Player de treino (imagens, mini-vídeos, cronômetro e falas), recompensas reais em FitCoins, Loja e Histórico
+- [ ] **Fase 5:** Ampliação de testes automatizados e validação ponta a ponta em dispositivo real
+- [ ] **Fase 6:** Revisão final das artes, preparação e publicação na Google Play e App Store
+- [ ] **Fase 7 (v2):** Cadastro online, sincronização na nuvem e acompanhamento da evolução dos participantes
+
+---
+
+## 📄 Licença
+
+Este projeto está sob a licença [MIT](./LICENSE).
