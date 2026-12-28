@@ -6,7 +6,7 @@ export const PERSONAS = [
     style: 'Leve & Recomeço',
     difficulty: 'Iniciante',
     accentColor: '#22C55E',
-    badgeEmoji: '🐻',
+    avatar: require('../../../assets/personas/ze-piquenique.jpg'),
     unlockCost: 0,
     comingSoon: false,
     psychology:
@@ -37,7 +37,7 @@ export const PERSONAS = [
     style: 'Funcional Enxuto',
     difficulty: 'Iniciante / Intermediário',
     accentColor: '#A855F7',
-    badgeEmoji: '😩',
+    avatar: require('../../../assets/personas/ze-chorao.jpg'),
     unlockCost: 150,
     comingSoon: false,
     psychology:
@@ -68,7 +68,7 @@ export const PERSONAS = [
     style: 'Calistenia & Corrida',
     difficulty: 'Intermediário / Avançado',
     accentColor: '#FACC15',
-    badgeEmoji: '🥊',
+    avatar: require('../../../assets/personas/carecama.jpg'),
     unlockCost: 400,
     comingSoon: false,
     psychology:
@@ -99,7 +99,7 @@ export const PERSONAS = [
     style: 'Academia & Hipertrofia',
     difficulty: 'Avançado',
     accentColor: '#F97316',
-    badgeEmoji: '⚡',
+    avatar: require('../../../assets/personas/mestre-ki.jpg'),
     unlockCost: 600,
     comingSoon: false,
     psychology:
@@ -130,7 +130,7 @@ export const PERSONAS = [
     style: 'HIIT Extremo',
     difficulty: 'Avançado',
     accentColor: '#EF4444',
-    badgeEmoji: '🍀',
+    avatar: require('../../../assets/personas/trevo-negro.jpg'),
     unlockCost: 800,
     comingSoon: true,
     psychology:

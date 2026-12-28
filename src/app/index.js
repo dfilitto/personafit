@@ -1,3 +1,4 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useState } from 'react';
 import {
   Pressable,
@@ -8,6 +9,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { PersonaAvatar } from '../components/PersonaAvatar';
 import { PERSONAS } from '../data/catalog/personas';
 import { COLORS } from '../theme/colors';
 
@@ -28,7 +30,12 @@ export default function HomeScreen() {
             <Text style={styles.subtitle}>Escolha seu alter ego de treino</Text>
           </View>
           <View style={styles.coinBadge}>
-            <Text style={styles.coinText}>🪙 0 FitCoins</Text>
+            <MaterialCommunityIcons
+              name="circle-multiple"
+              size={16}
+              color={COLORS.fitCoin}
+            />
+            <Text style={styles.coinText}>0 FitCoins</Text>
           </View>
         </View>
 
@@ -39,7 +46,13 @@ export default function HomeScreen() {
           ]}
         >
           <View style={styles.heroHeader}>
-            <Text style={styles.heroEmoji}>{activePersona.badgeEmoji}</Text>
+            <PersonaAvatar
+              source={activePersona.avatar}
+              size={80}
+              accentColor={activePersona.accentColor}
+              borderWidth={2.5}
+              dimmed={activePersona.comingSoon}
+            />
             <View style={styles.heroTitleGroup}>
               <Text style={styles.heroName}>{activePersona.name}</Text>
               <Text
@@ -49,6 +62,9 @@ export default function HomeScreen() {
                 ]}
               >
                 {activePersona.subtitle} • {activePersona.style}
+              </Text>
+              <Text style={styles.heroDifficulty}>
+                Nível: {activePersona.difficulty}
               </Text>
             </View>
           </View>
@@ -78,7 +94,13 @@ export default function HomeScreen() {
                 },
               ]}
             >
-              <Text style={styles.cardEmoji}>{persona.badgeEmoji}</Text>
+              <PersonaAvatar
+                source={persona.avatar}
+                size={54}
+                accentColor={isSelected ? persona.accentColor : COLORS.border}
+                borderWidth={isSelected ? 2.5 : 1.5}
+                dimmed={persona.comingSoon}
+              />
               <View style={styles.cardBody}>
                 <Text style={styles.cardName}>{persona.name}</Text>
                 <Text style={styles.cardMeta}>
@@ -86,12 +108,19 @@ export default function HomeScreen() {
                 </Text>
               </View>
               <View style={styles.costPill}>
+                {!persona.comingSoon && persona.unlockCost > 0 && (
+                  <MaterialCommunityIcons
+                    name="circle-multiple"
+                    size={13}
+                    color={COLORS.fitCoin}
+                  />
+                )}
                 <Text style={styles.costText}>
                   {persona.comingSoon
                     ? 'Em breve'
                     : persona.unlockCost === 0
                       ? 'Grátis'
-                      : `🪙 ${persona.unlockCost}`}
+                      : `${persona.unlockCost}`}
                 </Text>
               </View>
             </Pressable>
@@ -130,6 +159,9 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   coinBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     backgroundColor: COLORS.surfaceElevated,
     borderWidth: 1,
     borderColor: COLORS.fitCoin,
@@ -152,10 +184,7 @@ const styles = StyleSheet.create({
   heroHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-  },
-  heroEmoji: {
-    fontSize: 40,
+    gap: 14,
   },
   heroTitleGroup: {
     flex: 1,
@@ -169,6 +198,11 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
     marginTop: 2,
+  },
+  heroDifficulty: {
+    fontSize: 12,
+    color: COLORS.textMuted,
+    marginTop: 4,
   },
   quoteBubble: {
     backgroundColor: COLORS.surfaceElevated,
@@ -197,13 +231,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: COLORS.surface,
     borderRadius: 16,
-    padding: 14,
+    padding: 12,
     borderWidth: 1,
     borderColor: COLORS.border,
     gap: 12,
-  },
-  cardEmoji: {
-    fontSize: 28,
   },
   cardBody: {
     flex: 1,
@@ -219,6 +250,9 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   costPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     backgroundColor: COLORS.background,
     borderRadius: 999,
     paddingHorizontal: 10,
