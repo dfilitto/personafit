@@ -1,0 +1,112 @@
+export const ACHIEVEMENTS = [
+  {
+    id: 'first_workout',
+    title: 'Primeiro Passo',
+    description: 'Conclua seu primeiro treino no PersonaFit.',
+    icon: 'shoe-sneaker',
+    accentColor: '#22C55E',
+    rewardFitCoins: 25,
+    rewardXp: 50,
+    target: 1,
+    getProgress: (metrics) => metrics.totalWorkouts,
+  },
+  {
+    id: 'streak_3',
+    title: 'Ritmo Constante',
+    description: 'Alcance uma ofensiva de 3 dias seguidos treinando.',
+    icon: 'fire',
+    accentColor: '#F97316',
+    rewardFitCoins: 40,
+    rewardXp: 60,
+    target: 3,
+    getProgress: (metrics) => metrics.bestStreak,
+  },
+  {
+    id: 'workouts_5',
+    title: 'Aquecendo os Motores',
+    description: 'Conclua 5 treinos completos no total.',
+    icon: 'arm-flex',
+    accentColor: '#38BDF8',
+    rewardFitCoins: 50,
+    rewardXp: 80,
+    target: 5,
+    getProgress: (metrics) => metrics.totalWorkouts,
+  },
+  {
+    id: 'unlock_2_personas',
+    title: 'Novo Alter Ego',
+    description: 'Desbloqueie sua segunda persona na Loja.',
+    icon: 'account-multiple-check',
+    accentColor: '#A855F7',
+    rewardFitCoins: 30,
+    rewardXp: 50,
+    target: 2,
+    getProgress: (metrics) => metrics.unlockedPersonasCount,
+  },
+  {
+    id: 'streak_7',
+    title: 'Semana Imparável',
+    description: 'Mantenha 7 dias seguidos de treino sem quebrar a ofensiva.',
+    icon: 'trophy',
+    accentColor: '#FACC15',
+    rewardFitCoins: 100,
+    rewardXp: 150,
+    target: 7,
+    getProgress: (metrics) => metrics.bestStreak,
+  },
+  {
+    id: 'workouts_10',
+    title: 'Mestre da Rotina',
+    description: 'Conclua 10 treinos completos no PersonaFit.',
+    icon: 'medal',
+    accentColor: '#22C55E',
+    rewardFitCoins: 100,
+    rewardXp: 150,
+    target: 10,
+    getProgress: (metrics) => metrics.totalWorkouts,
+  },
+  {
+    id: 'fitcoins_500',
+    title: 'Tesouro Fit',
+    description: 'Acumule 500 FitCoins ganhos em treinos e bônus.',
+    icon: 'treasure-chest',
+    accentColor: '#FFB800',
+    rewardFitCoins: 50,
+    rewardXp: 100,
+    target: 500,
+    getProgress: (metrics) => metrics.totalFitCoinsEarned,
+  },
+  {
+    id: 'unlock_all_mvp',
+    title: 'Elenco Completo',
+    description: 'Desbloqueie todas as 4 personas do elenco principal.',
+    icon: 'crown',
+    accentColor: '#F97316',
+    rewardFitCoins: 150,
+    rewardXp: 200,
+    target: 4,
+    getProgress: (metrics) => metrics.unlockedPersonasCount,
+  },
+];
+
+export function evaluateAchievements(metrics) {
+  return ACHIEVEMENTS.map((achievement) => {
+    const rawCurrent = Number(achievement.getProgress(metrics) ?? 0);
+    const current = Math.max(0, Math.min(rawCurrent, achievement.target));
+    const ratio = achievement.target > 0 ? current / achievement.target : 0;
+
+    return {
+      id: achievement.id,
+      title: achievement.title,
+      description: achievement.description,
+      icon: achievement.icon,
+      accentColor: achievement.accentColor,
+      rewardFitCoins: achievement.rewardFitCoins,
+      rewardXp: achievement.rewardXp,
+      current,
+      target: achievement.target,
+      ratio,
+      qualifies: rawCurrent >= achievement.target,
+    };
+  });
+}

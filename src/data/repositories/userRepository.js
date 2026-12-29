@@ -1,10 +1,52 @@
 import { canUnlockPersona, getLevelFromXp } from '../../domain/gamification';
+import {
+  calculateBmi,
+  EXPERIENCE_LEVELS,
+  FITNESS_GOALS,
+} from '../../domain/profile';
 import { generateId } from '../../utils/id';
+import { syncAchievementsForUser } from './achievementRepository';
+
+const VALID_GOAL_IDS = new Set(FITNESS_GOALS.map((g) => g.id));
+const VALID_LEVEL_IDS = new Set(EXPERIENCE_LEVELS.map((l) => l.id));
+
+function sanitizeNullableInt(value, min, max) {
+  if (value === null || value === undefined || value === '') {
+    return null;
+  }
+  const parsed = Number.parseInt(String(value).replace(',', '.'), 10);
+  if (!Number.isFinite(parsed) || parsed < min || parsed > max) {
+    return null;
+  }
+  return parsed;
+}
+
+function sanitizeNullableFloat(value, min, max) {
+  if (value === null || value === undefined || value === '') {
+    return null;
+  }
+  const parsed = Number.parseFloat(String(value).replace(',', '.'));
+  if (!Number.isFinite(parsed) || parsed < min || parsed > max) {
+    return null;
+  }
+  return Math.round(parsed * 10) / 10;
+}
+
+function sanitizeWeeklyGoalDays(value) {
+  const parsed = Number.parseInt(String(value ?? 3), 10);
+  if (!Number.isFinite(parsed)) {
+    return 3;
+  }
+  return Math.min(7, Math.max(1, parsed));
+}
 
 function mapUserProfileRow(row) {
   if (!row) {
     return null;
   }
+
+  const heightCm = row.height_cm ?? null;
+  const weightKg = row.weight_kg ?? null;
 
   return {
     id: row.id,
@@ -15,6 +57,14 @@ function mapUserProfileRow(row) {
     currentStreak: row.current_streak,
     bestStreak: row.best_streak,
     lastWorkoutDate: row.last_workout_date,
+    onboardingCompleted: Boolean(row.onboarding_completed),
+    fitnessGoal: row.fitness_goal || 'saude',
+    experienceLevel: row.experience_level || 'iniciante',
+    weeklyGoalDays: Number(row.weekly_goal_days ?? 3),
+    age: row.age ?? null,
+    heightCm,
+    weightKg,
+    bmi: calculateBmi(weightKg, heightCm),
     updatedAt: row.updated_at,
     syncStatus: row.sync_status,
     levelInfo: getLevelFromXp(row.total_xp),
@@ -50,6 +100,130 @@ export async function updateDisplayName(
      SET display_name = ?, updated_at = ?, sync_status = 'pending'
      WHERE id = ?`,
     [trimmed, now, userId]
+  );
+
+  return getUserProfile(db);
+}
+
+export async function updateUserProfile(
+  db,
+  userId,
+  {
+    displayName,
+    fitnessGoal,
+    experienceLevel,
+    weeklyGoalDays,
+    age,
+    heightCm,
+    weightKg,
+  },
+  now = new Date().toISOString()
+) {
+  const trimmedName = String(displayName || '').trim();
+  if (!trimmedName) {
+    throw new Error('O nome de exibição não pode ser vazio.');
+  }
+
+  const safeGoal = VALID_GOAL_IDS.has(fitnessGoal) ? fitnessGoal : 'saude';
+  const safeLevel = VALID_LEVEL_IDS.has(experienceLevel)
+    ? experienceLevel
+    : 'iniciante';
+  const safeWeeklyGoal = sanitizeWeeklyGoalDays(weeklyGoalDays);
+  const safeAge = sanitizeNullableInt(age, 10, 110);
+  const safeHeightCm = sanitizeNullableInt(heightCm, 100, 250);
+  const safeWeightKg = sanitizeNullableFloat(weightKg, 20, 350);
+
+  await db.runAsync(
+    `UPDATE user_profile
+     SET display_name = ?,
+         fitness_goal = ?,
+         experience_level = ?,
+         weekly_goal_days = ?,
+         age = ?,
+         height_cm = ?,
+         weight_kg = ?,
+         updated_at = ?,
+         sync_status = 'pending'
+     WHERE id = ?`,
+    [
+      trimmedName,
+      safeGoal,
+      safeLevel,
+      safeWeeklyGoal,
+      safeAge,
+      safeHeightCm,
+      safeWeightKg,
+      now,
+      userId,
+    ]
+  );
+
+  return getUserProfile(db);
+}
+
+export async function completeOnboarding(
+  db,
+  {
+    userId,
+    displayName,
+    activePersonaId = 'ze_piquenique',
+    fitnessGoal = 'saude',
+    experienceLevel = 'iniciante',
+    weeklyGoalDays = 3,
+    now = new Date().toISOString(),
+  }
+) {
+  const trimmed = String(displayName || '').trim() || 'Atleta';
+
+  const unlocked = await db.getFirstAsync(
+    'SELECT 1 AS found FROM unlocked_personas WHERE user_id = ? AND persona_id = ?',
+    [userId, activePersonaId]
+  );
+
+  const safePersonaId = unlocked ? activePersonaId : 'ze_piquenique';
+  const safeGoal = VALID_GOAL_IDS.has(fitnessGoal) ? fitnessGoal : 'saude';
+  const safeLevel = VALID_LEVEL_IDS.has(experienceLevel)
+    ? experienceLevel
+    : 'iniciante';
+  const safeWeeklyGoal = sanitizeWeeklyGoalDays(weeklyGoalDays);
+
+  await db.runAsync(
+    `UPDATE user_profile
+     SET display_name = ?,
+         active_persona_id = ?,
+         fitness_goal = ?,
+         experience_level = ?,
+         weekly_goal_days = ?,
+         onboarding_completed = 1,
+         updated_at = ?,
+         sync_status = 'pending'
+     WHERE id = ?`,
+    [
+      trimmed,
+      safePersonaId,
+      safeGoal,
+      safeLevel,
+      safeWeeklyGoal,
+      now,
+      userId,
+    ]
+  );
+
+  return getUserProfile(db);
+}
+
+export async function resetOnboarding(
+  db,
+  userId,
+  now = new Date().toISOString()
+) {
+  await db.runAsync(
+    `UPDATE user_profile
+     SET onboarding_completed = 0,
+         updated_at = ?,
+         sync_status = 'pending'
+     WHERE id = ?`,
+    [now, userId]
   );
 
   return getUserProfile(db);
@@ -160,9 +334,17 @@ export async function unlockPersona(
     }
   });
 
+  const achievementSync = await syncAchievementsForUser(db, userId, now);
+  const updatedProfile = await getUserProfile(db);
+
   return {
     unlocked: true,
     personaId,
-    remainingBalance: check.remainingBalance,
+    remainingBalance: updatedProfile.fitCoinsBalance,
+    newlyUnlockedAchievements: achievementSync.newlyUnlocked,
+    achievementRewards: {
+      fitCoins: achievementSync.bonusFitCoins,
+      xp: achievementSync.bonusXp,
+    },
   };
 }

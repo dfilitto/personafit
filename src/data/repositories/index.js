@@ -1,4 +1,8 @@
 export {
+  getAchievementsWithProgress,
+  syncAchievementsForUser,
+} from './achievementRepository';
+export {
   getAllExercises,
   getExerciseByIdFromDb,
   getPersonaByIdFromDb,
@@ -7,11 +11,14 @@ export {
   getWorkoutsByPersona,
 } from './catalogRepository';
 export {
+  completeOnboarding,
   getUnlockedPersonaIds,
   getUserProfile,
+  resetOnboarding,
   setActivePersona,
   unlockPersona,
   updateDisplayName,
+  updateUserProfile,
 } from './userRepository';
 export {
   completeWorkoutSession,

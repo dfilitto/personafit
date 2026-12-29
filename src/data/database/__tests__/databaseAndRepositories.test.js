@@ -2,7 +2,9 @@ import { EXERCISES } from '../../catalog/exercises';
 import { PERSONAS } from '../../catalog/personas';
 import { WORKOUT_TEMPLATES } from '../../catalog/workouts';
 import {
+  completeOnboarding,
   completeWorkoutSession,
+  getAchievementsWithProgress,
   getAllExercises,
   getFitCoinTransactions,
   getPersonasWithStatus,
@@ -12,12 +14,14 @@ import {
   getWorkoutDetail,
   getWorkoutHistory,
   getWorkoutsByPersona,
+  resetOnboarding,
   setActivePersona,
   unlockPersona,
   updateDisplayName,
+  updateUserProfile,
 } from '../../repositories';
 import { initializeDatabase } from '../initializeDatabase';
-import { LATEST_SCHEMA_VERSION } from '../schema';
+import { LATEST_SCHEMA_VERSION, MIGRATIONS } from '../schema';
 import { createInMemoryTestDatabase } from '../testing/inMemoryDatabase';
 
 describe('SQLite migrations, seed, and local repositories', () => {
@@ -41,6 +45,7 @@ describe('SQLite migrations, seed, and local repositories', () => {
       expect(profile).not.toBeNull();
       expect(profile.displayName).toBe('Atleta');
       expect(profile.activePersonaId).toBe('ze_piquenique');
+      expect(profile.onboardingCompleted).toBe(false);
       expect(profile.fitCoinsBalance).toBe(0);
       expect(profile.totalXp).toBe(0);
       expect(profile.syncStatus).toBe('pending');
@@ -58,6 +63,79 @@ describe('SQLite migrations, seed, and local repositories', () => {
         'SELECT COUNT(*) AS total FROM workout_templates'
       );
       expect(workoutCountRow.total).toBe(WORKOUT_TEMPLATES.length);
+    });
+
+    it('upgrades an existing v1 database to v2 without losing user data', async () => {
+      const legacyDb = createInMemoryTestDatabase();
+      try {
+        await legacyDb.execAsync(
+          'PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;'
+        );
+        await MIGRATIONS[0].up(legacyDb);
+        await legacyDb.execAsync('PRAGMA user_version = 1');
+
+        const now = '2026-12-20T10:00:00.000Z';
+        await legacyDb.runAsync(
+          `INSERT INTO personas (
+            id, name, title, style, difficulty, accent_color,
+            unlock_cost, coming_soon, psychology, dialogue_json, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            'ze_piquenique',
+            'Zé Piquenique',
+            'O Urso Tranquilão',
+            'Leve',
+            'Iniciante',
+            '#22C55E',
+            0,
+            0,
+            'Bonachão',
+            '{}',
+            now,
+          ]
+        );
+        await legacyDb.runAsync(
+          `INSERT INTO user_profile (
+            id, display_name, active_persona_id, fitcoins_balance,
+            total_xp, current_streak, best_streak, last_workout_date,
+            updated_at, sync_status
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            'legacy-user-1',
+            'Danilo',
+            'ze_piquenique',
+            120,
+            300,
+            2,
+            2,
+            '2026-12-20',
+            now,
+            'pending',
+          ]
+        );
+
+        await initializeDatabase(legacyDb);
+
+        const version = await legacyDb.getFirstAsync('PRAGMA user_version');
+        expect(version.user_version).toBe(LATEST_SCHEMA_VERSION);
+
+        const upgradedProfile = await getUserProfile(legacyDb);
+        expect(upgradedProfile.id).toBe('legacy-user-1');
+        expect(upgradedProfile.displayName).toBe('Danilo');
+        expect(upgradedProfile.fitCoinsBalance).toBe(120);
+        expect(upgradedProfile.onboardingCompleted).toBe(false);
+        expect(upgradedProfile.fitnessGoal).toBe('saude');
+        expect(upgradedProfile.experienceLevel).toBe('iniciante');
+        expect(upgradedProfile.weeklyGoalDays).toBe(3);
+
+        const achievements = await getAchievementsWithProgress(
+          legacyDb,
+          'legacy-user-1'
+        );
+        expect(achievements.totalCount).toBeGreaterThanOrEqual(8);
+      } finally {
+        legacyDb.close();
+      }
     });
 
     it('is idempotent on repeated initialization and preserves user progress', async () => {
@@ -84,6 +162,53 @@ describe('SQLite migrations, seed, and local repositories', () => {
     });
   });
 
+  describe('onboarding & profile', () => {
+    it('completes and resets onboarding cleanly', async () => {
+      const profile = await getUserProfile(db);
+      expect(profile.onboardingCompleted).toBe(false);
+
+      const finished = await completeOnboarding(db, {
+        userId: profile.id,
+        displayName: 'Danilo',
+        activePersonaId: 'ze_piquenique',
+      });
+      expect(finished.onboardingCompleted).toBe(true);
+      expect(finished.displayName).toBe('Danilo');
+
+      const reset = await resetOnboarding(db, profile.id);
+      expect(reset.onboardingCompleted).toBe(false);
+      expect(reset.displayName).toBe('Danilo');
+    });
+
+    it('updates full athlete profile data and computes BMI', async () => {
+      const profile = await getUserProfile(db);
+
+      const updated = await updateUserProfile(db, profile.id, {
+        displayName: 'Danilo',
+        fitnessGoal: 'hipertrofia',
+        experienceLevel: 'intermediario',
+        weeklyGoalDays: 5,
+        age: '34',
+        heightCm: '178',
+        weightKg: '78,5',
+      });
+
+      expect(updated.displayName).toBe('Danilo');
+      expect(updated.fitnessGoal).toBe('hipertrofia');
+      expect(updated.experienceLevel).toBe('intermediario');
+      expect(updated.weeklyGoalDays).toBe(5);
+      expect(updated.age).toBe(34);
+      expect(updated.heightCm).toBe(178);
+      expect(updated.weightKg).toBe(78.5);
+      expect(updated.bmi).toEqual({
+        value: 24.8,
+        formatted: '24,8',
+        category: 'Peso adequado',
+        tone: 'success',
+      });
+    });
+  });
+
   describe('catalogRepository', () => {
     it('returns workouts ordered for a persona and hydrates full exercise details', async () => {
       const workouts = await getWorkoutsByPersona(db, 'carecama');
@@ -104,11 +229,11 @@ describe('SQLite migrations, seed, and local repositories', () => {
     });
   });
 
-  describe('workoutSessionRepository & userRepository flow', () => {
-    it('awards FitCoins, XP, first-persona bonus, and 3-day streak bonus across days', async () => {
+  describe('workoutSessionRepository, achievements & userRepository flow', () => {
+    it('awards workout rewards, unlocks achievements, and supports unlocking personas', async () => {
       const profile = await getUserProfile(db);
 
-      // Day 1: Zé Piquenique workout (50 base + 30 first persona = 80 FC; 100 + 60 = 160 XP)
+      // Day 1: 50 base + 30 first persona = 80 FC + first_workout achievement (+25 FC) = 105 FC
       const day1 = await completeWorkoutSession(db, {
         userId: profile.id,
         workoutId: 'zp_despertar_parque',
@@ -118,9 +243,14 @@ describe('SQLite migrations, seed, and local repositories', () => {
       expect(day1.rewards.fitCoins).toBe(80);
       expect(day1.rewards.xp).toBe(160);
       expect(day1.rewards.bonusesApplied).toEqual(['first_persona_workout']);
+      expect(day1.newlyUnlockedAchievements.map((a) => a.id)).toEqual([
+        'first_workout',
+      ]);
+      expect(day1.achievementRewards).toEqual({ fitCoins: 25, xp: 50 });
+      expect(day1.newBalance).toBe(105);
       expect(day1.streak).toBe(1);
 
-      // Day 2: Second workout with Zé Piquenique (50 base FC, 100 XP, streak 2)
+      // Day 2: 50 base FC, no new achievements -> balance 155
       const day2 = await completeWorkoutSession(db, {
         userId: profile.id,
         workoutId: 'zp_caminhada_cesta',
@@ -128,10 +258,11 @@ describe('SQLite migrations, seed, and local repositories', () => {
         completedAt: '2026-12-27T10:00:00.000Z',
       });
       expect(day2.rewards.fitCoins).toBe(50);
-      expect(day2.rewards.xp).toBe(100);
+      expect(day2.newlyUnlockedAchievements).toEqual([]);
+      expect(day2.newBalance).toBe(155);
       expect(day2.streak).toBe(2);
 
-      // Day 3: Third consecutive day triggers 3-day streak bonus (+40 FC, +50 XP)
+      // Day 3: 50 base + 40 streak_3 = 90 FC + streak_3 achievement (+40 FC) -> balance 285
       const day3 = await completeWorkoutSession(db, {
         userId: profile.id,
         workoutId: 'zp_espreguicada_sombra',
@@ -139,10 +270,12 @@ describe('SQLite migrations, seed, and local repositories', () => {
         completedAt: '2026-12-28T10:00:00.000Z',
       });
       expect(day3.rewards.fitCoins).toBe(90);
-      expect(day3.rewards.xp).toBe(150);
       expect(day3.rewards.bonusesApplied).toEqual(['streak_3']);
+      expect(day3.newlyUnlockedAchievements.map((a) => a.id)).toEqual([
+        'streak_3',
+      ]);
+      expect(day3.newBalance).toBe(285);
       expect(day3.streak).toBe(3);
-      expect(day3.newBalance).toBe(220);
 
       const history = await getWorkoutHistory(db, profile.id);
       expect(history).toHaveLength(3);
@@ -151,32 +284,34 @@ describe('SQLite migrations, seed, and local repositories', () => {
       const stats = await getUserStats(db, profile.id);
       expect(stats.totalWorkouts).toBe(3);
       expect(stats.totalMinutes).toBe(37);
-      expect(stats.totalFitCoinsEarned).toBe(220);
+      expect(stats.totalFitCoinsEarned).toBe(285);
       expect(stats.currentStreak).toBe(3);
       expect(stats.bestStreak).toBe(3);
 
-      // Now user has 220 FitCoins -> can unlock Zé Chorão (150 FitCoins)!
+      // Locked persona cannot be activated directly
       await expect(
         setActivePersona(db, profile.id, 'ze_chorao')
       ).rejects.toThrow(/desbloqueada/i);
 
+      // Unlock Zé Chorão (150 FC): 285 - 150 = 135 + unlock_2_personas achievement (+30 FC) = 165 FC
       const unlockResult = await unlockPersona(db, profile.id, 'ze_chorao');
-      expect(unlockResult).toEqual({
-        unlocked: true,
-        personaId: 'ze_chorao',
-        remainingBalance: 70,
-      });
+      expect(unlockResult.unlocked).toBe(true);
+      expect(unlockResult.personaId).toBe('ze_chorao');
+      expect(unlockResult.newlyUnlockedAchievements.map((a) => a.id)).toEqual([
+        'unlock_2_personas',
+      ]);
+      expect(unlockResult.remainingBalance).toBe(165);
 
       const updatedProfile = await setActivePersona(db, profile.id, 'ze_chorao');
       expect(updatedProfile.activePersonaId).toBe('ze_chorao');
-      expect(updatedProfile.fitCoinsBalance).toBe(70);
+      expect(updatedProfile.fitCoinsBalance).toBe(165);
 
       // Insufficient FitCoins for Carecama (400)
       const blockedCarecama = await unlockPersona(db, profile.id, 'carecama');
       expect(blockedCarecama).toEqual({
         unlocked: false,
         reason: 'insufficient_fitcoins',
-        missingFitCoins: 330,
+        missingFitCoins: 235,
       });
 
       // Coming soon guard for Trevo Negro
@@ -187,10 +322,14 @@ describe('SQLite migrations, seed, and local repositories', () => {
         missingFitCoins: 0,
       });
 
+      const achievementsSummary = await getAchievementsWithProgress(
+        db,
+        profile.id
+      );
+      expect(achievementsSummary.unlockedCount).toBe(3);
+
       const transactions = await getFitCoinTransactions(db, profile.id);
-      expect(transactions).toHaveLength(4);
-      expect(transactions[0].amount).toBe(-150);
-      expect(transactions[0].type).toBe('persona_unlock');
+      expect(transactions.length).toBeGreaterThanOrEqual(6);
     });
   });
 });

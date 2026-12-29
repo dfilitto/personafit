@@ -3,7 +3,9 @@ import {
   calculateWorkoutRewards,
   getLevelFromXp,
 } from '../../domain/gamification';
+import { getStartOfWeekIso } from '../../domain/profile';
 import { generateId } from '../../utils/id';
+import { syncAchievementsForUser } from './achievementRepository';
 
 export async function completeWorkoutSession(
   db,
@@ -54,8 +56,8 @@ export async function completeWorkoutSession(
     isFirstTimeWithPersona,
   });
 
-  const newBalance = userRow.fitcoins_balance + rewards.fitCoins;
-  const newTotalXp = userRow.total_xp + rewards.xp;
+  const baseNewBalance = userRow.fitcoins_balance + rewards.fitCoins;
+  const baseNewTotalXp = userRow.total_xp + rewards.xp;
   const newBestStreak = Math.max(
     userRow.best_streak,
     streakResult.currentStreak
@@ -116,8 +118,8 @@ export async function completeWorkoutSession(
            sync_status = 'pending'
        WHERE id = ?`,
       [
-        newBalance,
-        newTotalXp,
+        baseNewBalance,
+        baseNewTotalXp,
         streakResult.currentStreak,
         newBestStreak,
         streakResult.lastWorkoutDate,
@@ -127,11 +129,27 @@ export async function completeWorkoutSession(
     );
   });
 
+  const achievementSync = await syncAchievementsForUser(
+    db,
+    userId,
+    completedAt
+  );
+
+  const newBalance = baseNewBalance + achievementSync.bonusFitCoins;
+  const newTotalXp = baseNewTotalXp + achievementSync.bonusXp;
+
   return {
     sessionId,
     workoutId: workoutRow.id,
+    workoutTitle: workoutRow.title,
     personaId: workoutRow.persona_id,
+    durationSeconds: safeDurationSeconds,
     rewards,
+    newlyUnlockedAchievements: achievementSync.newlyUnlocked,
+    achievementRewards: {
+      fitCoins: achievementSync.bonusFitCoins,
+      xp: achievementSync.bonusXp,
+    },
     streak: streakResult.currentStreak,
     bestStreak: newBestStreak,
     newBalance,
@@ -196,7 +214,7 @@ export async function getFitCoinTransactions(db, userId, limit = 30) {
   }));
 }
 
-export async function getUserStats(db, userId) {
+export async function getUserStats(db, userId, referenceDate = new Date()) {
   const userRow = await db.getFirstAsync(
     'SELECT * FROM user_profile WHERE id = ?',
     [userId]
@@ -205,20 +223,40 @@ export async function getUserStats(db, userId) {
     return null;
   }
 
-  const aggRow = await db.getFirstAsync(
-    `SELECT
-      COUNT(*) AS total_workouts,
-      COALESCE(SUM(duration_seconds), 0) AS total_duration_seconds,
-      COALESCE(SUM(earned_fitcoins), 0) AS total_fitcoins_earned
-    FROM workout_sessions
-    WHERE user_id = ?`,
-    [userId]
-  );
+  const weekStartIso = getStartOfWeekIso(referenceDate);
+
+  const [aggRow, txAgg, weekAgg] = await Promise.all([
+    db.getFirstAsync(
+      `SELECT
+        COUNT(*) AS total_workouts,
+        COALESCE(SUM(duration_seconds), 0) AS total_duration_seconds,
+        COALESCE(SUM(earned_fitcoins), 0) AS total_fitcoins_earned
+      FROM workout_sessions
+      WHERE user_id = ?`,
+      [userId]
+    ),
+    db.getFirstAsync(
+      `SELECT COALESCE(SUM(CASE WHEN amount > 0 THEN amount ELSE 0 END), 0) AS total_earned
+       FROM fitcoin_transactions
+       WHERE user_id = ?`,
+      [userId]
+    ),
+    db.getFirstAsync(
+      `SELECT COUNT(*) AS weekly_workouts
+       FROM workout_sessions
+       WHERE user_id = ? AND completed_at >= ?`,
+      [userId, weekStartIso]
+    ),
+  ]);
 
   return {
     totalWorkouts: Number(aggRow?.total_workouts ?? 0),
+    weeklyWorkouts: Number(weekAgg?.weekly_workouts ?? 0),
+    weeklyGoalDays: Number(userRow.weekly_goal_days ?? 3),
     totalMinutes: Math.round(Number(aggRow?.total_duration_seconds ?? 0) / 60),
-    totalFitCoinsEarned: Number(aggRow?.total_fitcoins_earned ?? 0),
+    totalFitCoinsEarned: Number(
+      txAgg?.total_earned ?? aggRow?.total_fitcoins_earned ?? 0
+    ),
     currentStreak: userRow.current_streak,
     bestStreak: userRow.best_streak,
     fitCoinsBalance: userRow.fitcoins_balance,

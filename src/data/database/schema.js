@@ -1,5 +1,5 @@
 export const DATABASE_NAME = 'personafit.db';
-export const LATEST_SCHEMA_VERSION = 1;
+export const LATEST_SCHEMA_VERSION = 3;
 
 export const MIGRATIONS = [
   {
@@ -128,6 +128,53 @@ export const MIGRATIONS = [
 
         CREATE INDEX IF NOT EXISTS idx_fitcoin_transactions_user_created
           ON fitcoin_transactions (user_id, created_at DESC);
+      `);
+    },
+  },
+  {
+    version: 2,
+    async up(db) {
+      await db.execAsync(`
+        ALTER TABLE user_profile
+          ADD COLUMN onboarding_completed INTEGER NOT NULL DEFAULT 0;
+
+        CREATE TABLE IF NOT EXISTS user_achievements (
+          id TEXT PRIMARY KEY NOT NULL,
+          user_id TEXT NOT NULL,
+          achievement_id TEXT NOT NULL,
+          unlocked_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          sync_status TEXT NOT NULL DEFAULT 'pending',
+          UNIQUE (user_id, achievement_id),
+          FOREIGN KEY (user_id) REFERENCES user_profile(id) ON DELETE CASCADE
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_user_achievements_user
+          ON user_achievements (user_id, unlocked_at DESC);
+      `);
+    },
+  },
+  {
+    version: 3,
+    async up(db) {
+      await db.execAsync(`
+        ALTER TABLE user_profile
+          ADD COLUMN fitness_goal TEXT NOT NULL DEFAULT 'saude';
+
+        ALTER TABLE user_profile
+          ADD COLUMN experience_level TEXT NOT NULL DEFAULT 'iniciante';
+
+        ALTER TABLE user_profile
+          ADD COLUMN weekly_goal_days INTEGER NOT NULL DEFAULT 3;
+
+        ALTER TABLE user_profile
+          ADD COLUMN age INTEGER;
+
+        ALTER TABLE user_profile
+          ADD COLUMN height_cm INTEGER;
+
+        ALTER TABLE user_profile
+          ADD COLUMN weight_kg REAL;
       `);
     },
   },

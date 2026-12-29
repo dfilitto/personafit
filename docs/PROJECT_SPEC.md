@@ -177,14 +177,15 @@ erDiagram
 
 ```mermaid
 flowchart LR
-    A["Boas-vindas / Nome"] --> B["Home (Persona Ativa)"]
+    A["Onboarding (Boas-vindas, Nome & Persona Inicial)"] --> B["Aba Treinar (Persona Ativa)"]
     B --> C["Detalhes do Treino"]
-    C --> D["Player de Treino (Video + Timer + Falas)"]
-    D --> E["Resumo & Recompensa (+FitCoins / +XP)"]
+    C --> D["Player de Treino (Timer + Descanso + Falas)"]
+    D --> E["Resumo & Recompensa (+FitCoins / +XP / Conquistas)"]
     E --> B
-    B --> F["Loja de Personas"]
-    F --> B
-    B --> G["Historico & Evolucao"]
+    B --> F["Aba Personas (Elenco & Loja)"]
+    B --> G["Aba Conquistas & FitCoins"]
+    B --> H["Aba Historico"]
+    B --> I["Aba Perfil do Atleta"]
 ```
 
 ---
@@ -196,7 +197,7 @@ flowchart LR
 | **Fase 1 — Definição** | ✅ Concluída | Conceito do produto, elenco de personas, economia de FitCoins e arquitetura Local-First. |
 | **Fase 2 — Setup & GitHub** | ✅ Concluída | Projeto Expo (JS), Expo Router, avatares iniciais, motor de gamificação, Jest, ESLint, GitHub Actions CI. |
 | **Fase 3 — Núcleo Local & Conteúdo** | ✅ Concluída | Banco SQLite com migrações, catálogo reaproveitável de exercícios e fichas reais das 4 personas. |
-| **Fase 4 — Telas, Player & Mídia** | 🚧 Próxima | Home completa, Player de treino com imagem/mini-vídeo e timer, tela de recompensa, Loja de Personas e Histórico. |
-| **Fase 5 — Testes & Validação Real** | ⏳ Planejada | Testes unitários e de interface ampliados + validação ponta a ponta no celular. |
+| **Fase 4 — Telas, Player & Mídia** | ✅ Concluída | Onboarding em 3 passos, navegação por 5 abas (incluindo Perfil completo com IMC e meta semanal), Detalhes do Treino, Player interativo com cronômetro/descanso, Recompensa, Conquistas, Loja de Personas e Histórico. |
+| **Fase 5 — Testes & Validação Real** | 🚧 Próxima | Testes unitários e de interface ampliados + mídia real nos exercícios + validação ponta a ponta no celular. |
 | **Fase 6 — Revisão Final & Publicação** | ⏳ Planejada | Revisão final das artes, ícone, splash screen, política de privacidade, build Android/iOS e publicação nas lojas. |
 | **Fase 7 — Evolução Online (v2)** | ⏳ Futuro | Autenticação, sincronização na nuvem, ranking e acompanhamento da evolução dos participantes. |

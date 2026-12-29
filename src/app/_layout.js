@@ -18,11 +18,31 @@ export default function RootLayout() {
             contentStyle: { backgroundColor: COLORS.background },
           }}
         >
+          <Stack.Screen name="index" options={{ headerShown: false }} />
           <Stack.Screen
-            name="index"
+            name="onboarding"
+            options={{ headerShown: false, gestureEnabled: false }}
+          />
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen
+            name="workout/[id]"
             options={{
-              title: 'PersonaFit',
+              title: 'Detalhes do Treino',
+              headerBackTitle: 'Voltar',
+            }}
+          />
+          <Stack.Screen
+            name="workout/player/[id]"
+            options={{
               headerShown: false,
+              gestureEnabled: false,
+            }}
+          />
+          <Stack.Screen
+            name="workout/summary"
+            options={{
+              headerShown: false,
+              gestureEnabled: false,
             }}
           />
         </Stack>
