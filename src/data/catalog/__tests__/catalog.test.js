@@ -1,5 +1,6 @@
 import { WORKOUT_REWARD_TIERS } from '../../../domain/gamification';
 import { resolveExerciseMedia } from '../../media/mediaResolver';
+import { PRESET_AVATARS, resolveUserAvatarSource } from '../avatars';
 import { EXERCISES, getExerciseById } from '../exercises';
 import { PERSONAS } from '../personas';
 import { getWorkoutsByPersonaId, WORKOUT_TEMPLATES } from '../workouts';
@@ -21,7 +22,36 @@ describe('shared catalog integrity', () => {
       const media = resolveExerciseMedia(exercise);
       expect(media.imageKey).toBe(exercise.mediaImageKey);
       expect(media.videoKey).toBe(exercise.mediaVideoKey);
+      expect(media.hasLocalImage).toBe(true);
+      expect(media.imageSource).toBeTruthy();
       expect(typeof media.placeholderIcon).toBe('string');
+    });
+  });
+
+  it('provides 6 unique preset athlete avatars and resolves custom URIs cleanly', () => {
+    expect(PRESET_AVATARS).toHaveLength(6);
+    const ids = new Set();
+    PRESET_AVATARS.forEach((avatar) => {
+      expect(ids.has(avatar.id)).toBe(false);
+      ids.add(avatar.id);
+      expect(avatar.source).toBeTruthy();
+    });
+
+    expect(
+      resolveUserAvatarSource({
+        avatarType: 'custom',
+        avatarValue: 'file:///photo.jpg',
+      })
+    ).toEqual({ uri: 'file:///photo.jpg' });
+  });
+
+  it('provides animated visual guides and YouTube video metadata for all 26 exercises', () => {
+    EXERCISES.forEach((exercise) => {
+      const media = resolveExerciseMedia(exercise);
+      expect(media.hasStepVisuals).toBe(true);
+      expect(media.guideStripSource).toBeTruthy();
+      expect(media.hasYouTubeVideo).toBe(true);
+      expect(media.youtube.videoId).toBeTruthy();
     });
   });
 

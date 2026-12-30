@@ -207,7 +207,8 @@ erDiagram
 - **Framework:** React Native + **Expo (SDK 58)** em **JavaScript puro**
 - **Navegação:** **Expo Router** (`src/app/`)
 - **Persistência Local:** `expo-sqlite` com migrações versionadas (`v1` → `v4`)
-- **Mídia & Foto de Perfil:** `expo-video`, `expo-image` e `expo-image-picker` (foto da galeria/câmera + 6 avatares caricatos)
+- **Mídia & Foto de Perfil:** `expo-video`, `expo-image`, `expo-image-picker` e `react-native-webview` (foto da galeria/câmera, 6 avatares caricatos, 26 guias animados e vídeos demonstrativos do YouTube via `MediaResolver`)
+- **Ergonomia Mobile:** `expo-keep-awake` (tela ativa durante o player) e `expo-haptics` (feedback tátil nas séries e conclusão)
 - **Qualidade & CI:** ESLint (`eslint-config-expo`), Jest (`jest-expo`), React Native Testing Library e GitHub Actions
 
 ### Fluxo de Telas do MVP
@@ -236,6 +237,6 @@ flowchart LR
 | **Fase 2 — Setup & GitHub** | ✅ Concluída | Projeto Expo (JS), Expo Router, avatares iniciais, motor de gamificação, Jest, ESLint, GitHub Actions CI. |
 | **Fase 3 — Núcleo Local & Conteúdo** | ✅ Concluída | Banco SQLite com migrações, catálogo reaproveitável de exercícios e fichas reais das 4 personas. |
 | **Fase 4 — Telas, Player & Perfil** | ✅ Concluída | Onboarding em 3 passos, navegação por 5 abas, Perfil do Atleta com foto própria/6 avatares caricatos, Evolução Corporal multi-métrica (Peso, IMC, Cintura, Peitoral, Braço e Quadril com gráfico), Detalhes do Treino, Player interativo com cronômetro/descanso, Recompensa, Conquistas, Loja de Personas e Histórico. |
-| **Fase 5 — Testes & Validação Real** | 🚧 Próxima | Testes unitários e de interface ampliados + mídia real nos exercícios + validação ponta a ponta no celular. |
-| **Fase 6 — Revisão Final & Publicação** | ⏳ Planejada | Revisão final das artes, ícone, splash screen, política de privacidade, build Android/iOS e publicação nas lojas. |
+| **Fase 5 — Testes & Validação Real** | ✅ Concluída | Ilustrações + 26 guias animados no Guia Técnico + player embutido de YouTube via `MediaResolver`, tela ativa (`expo-keep-awake`), feedback tátil (`expo-haptics`), 15 suítes de testes (unitários, SQLite e interface com `@testing-library/react-native`) e validação real no celular. |
+| **Fase 6 — Revisão Final & Publicação** | 🚧 Próxima | Revisão final das artes, ícone, splash screen, política de privacidade, build Android/iOS e publicação nas lojas. |
 | **Fase 7 — Evolução Online (v2)** | ⏳ Futuro | Autenticação, sincronização na nuvem, ranking e acompanhamento da evolução dos participantes. |

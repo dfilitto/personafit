@@ -5,7 +5,7 @@ module.exports = defineConfig([
   globalIgnores(['dist/*', '.expo/*', 'coverage/*']),
   expoConfig,
   {
-    files: ['**/__tests__/**/*.js', '**/*.test.js', '**/*.spec.js'],
+    files: ['**/__tests__/**/*.js', '**/*.test.js', '**/*.spec.js', 'jest.setup.js'],
     languageOptions: {
       globals: {
         describe: 'readonly',

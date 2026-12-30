@@ -12,6 +12,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ExerciseMediaCard } from '../../components/ExerciseMediaCard';
+import { ExerciseStepGuide } from '../../components/ExerciseStepGuide';
 import { PersonaAvatar } from '../../components/PersonaAvatar';
 import {
   getPersonaByIdFromDb,
@@ -57,6 +59,9 @@ export default function WorkoutDetailScreen() {
         }
         setWorkout(detail);
         setPersona(loadedPersona);
+        if (detail.exercises?.[0]) {
+          setExpandedExerciseId(detail.exercises[0].id);
+        }
       }
 
       setLoading(false);
@@ -184,16 +189,32 @@ export default function WorkoutDetailScreen() {
               ]}
             >
               <View style={styles.exerciseTop}>
-                <View style={styles.orderBox}>
-                  <Text style={styles.orderText}>{index + 1}</Text>
-                </View>
+                <ExerciseMediaCard
+                  exercise={item.exercise}
+                  accentColor={persona.accentColor}
+                  compact
+                />
 
                 <View style={styles.exerciseMain}>
-                  <Text style={styles.exerciseName}>{item.exercise.name}</Text>
+                  <Text style={styles.exerciseName}>
+                    {index + 1}. {item.exercise.name}
+                  </Text>
                   <Text style={styles.exerciseMeta}>
                     {item.exercise.muscleGroup} • {item.exercise.equipment} •
                     Descanso {item.restSeconds}s
                   </Text>
+                  {item.exercise.media?.hasStepVisuals ? (
+                    <View style={styles.visualGuideTag}>
+                      <MaterialCommunityIcons
+                        name="image-multiple-outline"
+                        size={12}
+                        color={COLORS.xp}
+                      />
+                      <Text style={styles.visualGuideTagText}>
+                        Guia animado + vídeo
+                      </Text>
+                    </View>
+                  ) : null}
                 </View>
 
                 <View style={styles.rightCol}>
@@ -217,12 +238,10 @@ export default function WorkoutDetailScreen() {
 
               {isExpanded && (
                 <View style={styles.instructionsBox}>
-                  <Text style={styles.instructionsHeading}>Como executar:</Text>
-                  {item.exercise.instructions.map((stepText, stepIndex) => (
-                    <Text key={stepIndex} style={styles.instructionLine}>
-                      {stepIndex + 1}. {stepText}
-                    </Text>
-                  ))}
+                  <ExerciseStepGuide
+                    exercise={item.exercise}
+                    accentColor={persona.accentColor}
+                  />
                 </View>
               )}
             </Pressable>
@@ -394,6 +413,17 @@ const styles = StyleSheet.create({
   exerciseMeta: {
     fontSize: 11,
     color: COLORS.textMuted,
+  },
+  visualGuideTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 2,
+  },
+  visualGuideTagText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: COLORS.xp,
   },
   rightCol: {
     alignItems: 'flex-end',

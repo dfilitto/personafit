@@ -42,7 +42,8 @@ Treinar não precisa ser genérico nem entediante. No **PersonaFit**, você esco
 | **Framework Mobile** | React Native + Expo (SDK 58, JavaScript puro) |
 | **Navegação** | Expo Router (`src/app/`) |
 | **Banco de Dados Local** | `expo-sqlite` (Local-First com migrações versionadas v1–v4) |
-| **Mídia & Foto de Perfil** | `expo-image`, `expo-video` e `expo-image-picker` |
+| **Mídia & Foto de Perfil** | `expo-image`, `expo-video`, `expo-image-picker` e `react-native-webview` (YouTube) |
+| **Ergonomia no Treino** | `expo-keep-awake` (tela ativa no player) e `expo-haptics` (feedback tátil) |
 | **Qualidade & Testes** | ESLint (`eslint-config-expo`), Jest (`jest-expo`), React Native Testing Library |
 | **CI/CD** | GitHub Actions ([.github/workflows/ci.yml](./.github/workflows/ci.yml)) |
 
@@ -55,6 +56,7 @@ personafit/
 ├── .github/workflows/    # Pipeline de CI (ESLint + Jest)
 ├── assets/
 │   ├── avatars/          # 6 avatares caricatos originais para o perfil do atleta
+│   ├── exercises/        # Ilustrações de grupos + 26 guias animados em guides/
 │   └── personas/         # Avatares das personas
 ├── docs/
 │   └── PROJECT_SPEC.md   # Especificação completa, diagramas e roadmap
@@ -115,7 +117,7 @@ Com o celular e o computador na mesma rede Wi-Fi, leia o **QR Code** exibido no 
 - [x] **Fase 2:** Setup Expo (JS), Expo Router, avatares, motor de gamificação, Jest, ESLint e CI no GitHub
 - [x] **Fase 3:** Banco SQLite local, catálogo compartilhado de exercícios e fichas de treino das 4 personas
 - [x] **Fase 4:** Onboarding, navegação por 5 abas, Perfil com foto/avatares caricatos, Evolução Corporal multi-métrica com gráfico, Player interativo, Conquistas, FitCoins, Loja de Personas e Histórico
-- [ ] **Fase 5:** Ampliação de testes automatizados e validação ponta a ponta em dispositivo real
+- [x] **Fase 5:** Mídia visual nos 26 exercícios (ilustrações + guias animados + player de YouTube embutido), ergonomia no celular (`expo-keep-awake` + `expo-haptics`), 15 suítes de testes (incl. React Native Testing Library) e validação real
 - [ ] **Fase 6:** Revisão final das artes, preparação e publicação na Google Play e App Store
 - [ ] **Fase 7 (v2):** Cadastro online, sincronização na nuvem e acompanhamento da evolução dos participantes
 

@@ -1,4 +1,5 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useKeepAwake } from 'expo-keep-awake';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useState } from 'react';
@@ -13,6 +14,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ExerciseMediaCard } from '../../../components/ExerciseMediaCard';
+import { ExerciseStepGuide } from '../../../components/ExerciseStepGuide';
 import { PersonaAvatar } from '../../../components/PersonaAvatar';
 import {
   completeWorkoutSession,
@@ -23,8 +26,15 @@ import {
 import { DIALOGUE_CONTEXTS, getPersonaDialogue } from '../../../domain/dialogue';
 import { COLORS } from '../../../theme/colors';
 import { formatSingleSetTarget, formatTimer } from '../../../utils/format';
+import {
+  triggerRestFinishedHaptic,
+  triggerSelectionHaptic,
+  triggerSetCompleteHaptic,
+  triggerWorkoutCompleteHaptic,
+} from '../../../utils/haptics';
 
 export default function WorkoutPlayerScreen() {
+  useKeepAwake();
   const { id } = useLocalSearchParams();
   const db = useSQLiteContext();
   const router = useRouter();
@@ -38,7 +48,7 @@ export default function WorkoutPlayerScreen() {
   const [exerciseIndex, setExerciseIndex] = useState(0);
   const [setIndex, setSetIndex] = useState(1);
   const [phase, setPhase] = useState('exercise'); // 'exercise' | 'rest'
-  const [showInstructions, setShowInstructions] = useState(false);
+  const [stageView, setStageView] = useState('media'); // 'media' | 'steps'
 
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [exerciseTimer, setExerciseTimer] = useState(0);
@@ -114,7 +124,7 @@ export default function WorkoutPlayerScreen() {
 
     setPhase('exercise');
     setTimerRunning(false);
-    setShowInstructions(false);
+    setStageView('media');
 
     if (setIndex < currentExercise.sets) {
       setSetIndex((prev) => prev + 1);
@@ -137,7 +147,10 @@ export default function WorkoutPlayerScreen() {
       setExerciseTimer((prev) => {
         if (prev <= 1) {
           clearInterval(interval);
-          queueMicrotask(() => setTimerRunning(false));
+          queueMicrotask(() => {
+            setTimerRunning(false);
+            triggerRestFinishedHaptic();
+          });
           return 0;
         }
         return prev - 1;
@@ -157,7 +170,10 @@ export default function WorkoutPlayerScreen() {
       setRestTimer((prev) => {
         if (prev <= 1) {
           clearInterval(interval);
-          queueMicrotask(() => moveToNextStepAfterRest());
+          queueMicrotask(() => {
+            triggerRestFinishedHaptic();
+            moveToNextStepAfterRest();
+          });
           return 0;
         }
         return prev - 1;
@@ -179,6 +195,8 @@ export default function WorkoutPlayerScreen() {
         workoutId: workout.id,
         durationSeconds: Math.max(60, elapsedSeconds),
       });
+
+      triggerWorkoutCompleteHaptic();
 
       router.replace({
         pathname: '/workout/summary',
@@ -207,6 +225,7 @@ export default function WorkoutPlayerScreen() {
       return;
     }
 
+    triggerSetCompleteHaptic();
     setRestTimer(currentExercise.restSeconds || 30);
     setPhase('rest');
   }
@@ -304,29 +323,87 @@ export default function WorkoutPlayerScreen() {
       >
         {phase === 'exercise' ? (
           <View style={styles.stageContainer}>
-            <View
-              style={[
-                styles.mediaStage,
-                { borderColor: persona.accentColor },
-              ]}
-            >
-              <View
+            <View style={styles.stageSwitcher}>
+              <Pressable
+                onPress={() => setStageView('media')}
                 style={[
-                  styles.mediaIconRing,
-                  { borderColor: persona.accentColor },
+                  styles.switchTab,
+                  stageView === 'media' && {
+                    backgroundColor: COLORS.surfaceElevated,
+                    borderColor: persona.accentColor,
+                  },
                 ]}
               >
                 <MaterialCommunityIcons
-                  name={currentExercise.exercise.media.placeholderIcon}
-                  size={52}
-                  color={persona.accentColor}
+                  name={
+                    currentExercise.exercise.media?.videoSource
+                      ? 'play-box-outline'
+                      : 'image-outline'
+                  }
+                  size={15}
+                  color={
+                    stageView === 'media'
+                      ? persona.accentColor
+                      : COLORS.textSecondary
+                  }
+                />
+                <Text
+                  style={[
+                    styles.switchTabText,
+                    stageView === 'media' && { color: persona.accentColor },
+                  ]}
+                >
+                  {currentExercise.exercise.media?.videoSource
+                    ? 'Vídeo'
+                    : 'Demonstração'}
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={() => setStageView('steps')}
+                style={[
+                  styles.switchTab,
+                  stageView === 'steps' && {
+                    backgroundColor: COLORS.surfaceElevated,
+                    borderColor: persona.accentColor,
+                  },
+                ]}
+              >
+                <MaterialCommunityIcons
+                  name="image-multiple-outline"
+                  size={15}
+                  color={
+                    stageView === 'steps'
+                      ? persona.accentColor
+                      : COLORS.textSecondary
+                  }
+                />
+                <Text
+                  style={[
+                    styles.switchTabText,
+                    stageView === 'steps' && { color: persona.accentColor },
+                  ]}
+                >
+                  Guia Técnico
+                </Text>
+              </Pressable>
+            </View>
+
+            {stageView === 'media' ? (
+              <ExerciseMediaCard
+                exercise={currentExercise.exercise}
+                accentColor={persona.accentColor}
+                timerActive={timerRunning}
+              />
+            ) : (
+              <View style={styles.instructionsPanel}>
+                <ExerciseStepGuide
+                  key={currentExercise.exercise.id}
+                  exercise={currentExercise.exercise}
+                  accentColor={persona.accentColor}
                 />
               </View>
-              <Text style={styles.muscleBadge}>
-                {currentExercise.exercise.muscleGroup} •{' '}
-                {currentExercise.exercise.equipment}
-              </Text>
-            </View>
+            )}
 
             <View style={styles.exerciseHeaderBlock}>
               <Text style={[styles.setLabel, { color: persona.accentColor }]}>
@@ -412,34 +489,10 @@ export default function WorkoutPlayerScreen() {
               </View>
             </View>
 
-            <Pressable
-              onPress={() => setShowInstructions((prev) => !prev)}
-              style={styles.instructionsToggle}
-            >
-              <MaterialCommunityIcons
-                name="information-outline"
-                size={16}
-                color={COLORS.textSecondary}
-              />
-              <Text style={styles.instructionsToggleText}>
-                {showInstructions
-                  ? 'Ocultar instruções técnicas'
-                  : 'Ver instruções técnicas de execução'}
-              </Text>
-              <MaterialCommunityIcons
-                name={showInstructions ? 'chevron-up' : 'chevron-down'}
-                size={18}
-                color={COLORS.textSecondary}
-              />
-            </Pressable>
-
-            {showInstructions && (
-              <View style={styles.instructionsPanel}>
-                {currentExercise.exercise.instructions.map((line, i) => (
-                  <Text key={i} style={styles.instructionStep}>
-                    {i + 1}. {line}
-                  </Text>
-                ))}
+            {nextPreviewText.length > 0 && (
+              <View style={styles.nextUpBox}>
+                <Text style={styles.nextUpLabel}>A SEGUIR</Text>
+                <Text style={styles.nextUpTitle}>{nextPreviewText}</Text>
               </View>
             )}
           </View>
@@ -490,7 +543,10 @@ export default function WorkoutPlayerScreen() {
 
             <View style={styles.restActionRow}>
               <Pressable
-                onPress={() => setRestTimer((prev) => prev + 15)}
+                onPress={() => {
+                  triggerSelectionHaptic();
+                  setRestTimer((prev) => prev + 15);
+                }}
                 style={styles.addRestButton}
               >
                 <Text style={styles.addRestText}>+15s descanso</Text>
@@ -618,7 +674,28 @@ const styles = StyleSheet.create({
     paddingBottom: 28,
   },
   stageContainer: {
-    gap: 16,
+    gap: 14,
+  },
+  stageSwitcher: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  switchTab: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 9,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.surface,
+  },
+  switchTabText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.textSecondary,
   },
   mediaStage: {
     backgroundColor: COLORS.surface,
