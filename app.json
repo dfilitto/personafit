@@ -49,7 +49,19 @@
           "imageWidth": 220,
           "resizeMode": "contain"
         }
-      ]
-    ]
+      ],
+      "expo-font"
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "166b2fb6-e784-4a1c-abb0-28e92111a57c"
+      }
+    },
+    "owner": "danilo.filitto"
   }
 }
