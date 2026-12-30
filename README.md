@@ -1,6 +1,7 @@
 # PersonaFit
 
 ![PersonaFit CI](https://github.com/dfilitto/personafit/actions/workflows/ci.yml/badge.svg)
+[![Download Android APK](https://img.shields.io/github/v/release/dfilitto/personafit?label=Download%20Android%20APK&color=22C55E&logo=android&logoColor=white)](https://github.com/dfilitto/personafit/releases/latest)
 ![Expo SDK](https://img.shields.io/badge/Expo-SDK%2058-000020?logo=expo&logoColor=white)
 ![React Native](https://img.shields.io/badge/React%20Native-0.88-61DAFB?logo=react&logoColor=black)
 ![JavaScript](https://img.shields.io/badge/JavaScript-ES2023-F7DF1E?logo=javascript&logoColor=black)
@@ -81,8 +82,11 @@ personafit/
 
 ## 📲 Download e Instalação no Celular (Android & iPhone)
 
-### 🤖 Android (Instalador `.apk`)
-1. Acesse a página oficial de **[Releases do PersonaFit no GitHub](https://github.com/dfilitto/personafit/releases/latest)** e baixe o arquivo **`PersonaFit-v1.0.0.apk`** *(assim que o primeiro build de preview for publicado na Release)*.
+### 🤖 Android (Instalador `.apk` — v1.0.0 disponível)
+
+[![Baixar PersonaFit APK para Android](https://img.shields.io/badge/Baixar_APK_(Android)-v1.0.0-22C55E?style=for-the-badge&logo=android&logoColor=white)](https://github.com/dfilitto/personafit/releases/latest)
+
+1. Acesse a página oficial de **[Releases do PersonaFit no GitHub](https://github.com/dfilitto/personafit/releases/latest)** e baixe o arquivo `.apk` da seção **Assets**.
 2. Toque no arquivo `.apk` baixado no celular.
 3. Se o Android solicitar, habilite **"Instalar apps desconhecidos"** para o navegador ou gerenciador de arquivos e conclua a instalação.
 
@@ -144,7 +148,7 @@ Com o celular e o computador na mesma rede Wi-Fi, leia o **QR Code** exibido no 
 - [x] **Fase 3:** Banco SQLite local, catálogo compartilhado de exercícios e fichas de treino das 4 personas
 - [x] **Fase 4:** Onboarding, navegação por 5 abas, Perfil com foto/avatares caricatos, Evolução Corporal multi-métrica com gráfico, Player interativo, Conquistas, FitCoins, Loja de Personas e Histórico
 - [x] **Fase 5:** Mídia visual nos 26 exercícios (ilustrações + guias animados + player de YouTube embutido), ergonomia no celular (`expo-keep-awake` + `expo-haptics`), 15 suítes de testes (incl. React Native Testing Library) e validação real
-- [ ] **Fase 6:** Preparação técnica concluída (ícone, splash escuro, `eas.json`, Política de Privacidade, tela Sobre e kit de loja) — pendente revisão final das artes das personas e build/envio via EAS na Google Play e App Store
+- [ ] **Fase 6:** Preparação técnica e primeiro APK Android (`v1.0.0` via EAS Build) publicados em [GitHub Releases](https://github.com/dfilitto/personafit/releases/latest); pendente revisão final das artes das personas e publicação oficial nas lojas (Google Play e App Store)
 - [ ] **Fase 7 (v2):** Cadastro online, sincronização na nuvem e acompanhamento da evolução dos participantes
 
 ---
