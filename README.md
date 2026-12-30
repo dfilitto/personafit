@@ -99,10 +99,25 @@ personafit/
 > Ao final, o Expo fornece o link do `.apk` pronto para baixar e anexar na Release do GitHub.
 
 ### 🍎 iPhone (iOS)
-Por política de segurança da Apple, o iOS **não permite instalar arquivos `.ipa` baixados diretamente do GitHub** em iPhones comuns. Para instalar/testar no iPhone, existem dois caminhos oficiais:
 
-- **Testar gratuitamente agora (via Expo Go):** instale o app **Expo Go** na App Store e abra o projeto via `npm start` (ou via link publicado com `npx eas-cli@latest update`).
-- **Instalação oficial sem Expo Go (TestFlight / App Store):** requer uma conta **Apple Developer** para gerar o build assinado na nuvem (`npx eas-cli@latest build -p ios --profile production`) e distribuir por link público do **TestFlight** (até 10.000 testadores) ou pela **App Store**.
+Por política de segurança da Apple, o iOS **não permite instalar arquivos `.ipa` baixados diretamente do GitHub** em iPhones comuns. Veja como usar o **PersonaFit** no iPhone hoje:
+
+#### Opção 1 — Gratuita agora (via Expo Go, sem precisar de Mac)
+1. Instale o aplicativo gratuito **[Expo Go na App Store](https://apps.apple.com/app/expo-go/id982107779)** no seu iPhone.
+2. Crie uma conta gratuita em **[expo.dev/signup](https://expo.dev/signup)** e faça login no app **Expo Go** no iPhone *(no Expo SDK 58, iPhones físicos exigem a mesma conta Expo conectada no celular e no computador)*.
+3. Em um computador (Windows, Mac ou Linux) com [Node.js](https://nodejs.org/) instalado, execute:
+   ```bash
+   git clone https://github.com/dfilitto/personafit.git
+   cd personafit
+   npm install
+   npx expo login
+   npm start
+   ```
+   *(Entre com a mesma conta Expo usada no iPhone. Se estiver em redes diferentes ou Wi-Fi restrito, use `npx expo start --tunnel`.)*
+4. Abra a **Câmera do iPhone**, aponte para o **QR Code** exibido no terminal e toque em **"Abrir no Expo Go"**.
+
+#### Opção 2 — Instalação direta sem computador (TestFlight / App Store)
+- Para disponibilizar um link de instalação direta no iPhone sem precisar do Expo Go nem de computador, a Apple exige uma conta **Apple Developer Program** (US$ 99/ano) para assinar o app via `npx eas-cli@latest build -p ios --profile production` e distribuir pelo **TestFlight** (link público para até 10.000 testadores) ou pela **App Store**.
 
 ---
 
