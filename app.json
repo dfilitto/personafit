@@ -6,15 +6,20 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.personafit.app"
+      "bundleIdentifier": "com.personafit.app",
+      "buildNumber": "1",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.personafit.app",
+      "versionCode": 1,
       "adaptiveIcon": {
-        "backgroundColor": "#141824",
+        "backgroundColor": "#0F131E",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -34,6 +39,15 @@
           "photosPermission": "O PersonaFit acessa suas fotos para personalizar o avatar do seu perfil.",
           "cameraPermission": "O PersonaFit acessa a câmera para tirar uma foto para o seu perfil.",
           "microphonePermission": false
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0F131E",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 220,
+          "resizeMode": "contain"
         }
       ]
     ]

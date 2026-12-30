@@ -32,6 +32,13 @@ export default function RootLayout() {
             }}
           />
           <Stack.Screen
+            name="about"
+            options={{
+              title: 'Sobre & Privacidade',
+              headerBackTitle: 'Perfil',
+            }}
+          />
+          <Stack.Screen
             name="workout/[id]"
             options={{
               title: 'Detalhes do Treino',

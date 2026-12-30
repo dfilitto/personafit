@@ -59,7 +59,10 @@ personafit/
 │   ├── exercises/        # Ilustrações de grupos + 26 guias animados em guides/
 │   └── personas/         # Avatares das personas
 ├── docs/
-│   └── PROJECT_SPEC.md   # Especificação completa, diagramas e roadmap
+│   ├── PRIVACY_POLICY.md # Política de Privacidade (LGPD, Google Play & App Store)
+│   ├── PROJECT_SPEC.md   # Especificação completa, diagramas e roadmap
+│   └── STORE_LISTING.md  # Textos de loja, comandos EAS Build e checklist
+├── eas.json              # Perfis de build na nuvem (preview APK e production AAB/IPA)
 ├── src/
 │   ├── app/              # Telas e rotas do Expo Router (onboarding, 5 abas, treino e medidas)
 │   ├── components/       # Componentes visuais reutilizáveis
@@ -76,7 +79,30 @@ personafit/
 
 ---
 
-## 🚀 Como Rodar no Seu Celular
+## 📲 Download e Instalação no Celular (Android & iPhone)
+
+### 🤖 Android (Instalador `.apk`)
+1. Acesse a página oficial de **[Releases do PersonaFit no GitHub](https://github.com/dfilitto/personafit/releases/latest)** e baixe o arquivo **`PersonaFit-v1.0.0.apk`** *(assim que o primeiro build de preview for publicado na Release)*.
+2. Toque no arquivo `.apk` baixado no celular.
+3. Se o Android solicitar, habilite **"Instalar apps desconhecidos"** para o navegador ou gerenciador de arquivos e conclua a instalação.
+
+> **Como gerar o APK na nuvem (grátis com conta Expo):**
+> ```bash
+> npx eas-cli@latest login
+> npx eas-cli@latest init
+> npx eas-cli@latest build -p android --profile preview
+> ```
+> Ao final, o Expo fornece o link do `.apk` pronto para baixar e anexar na Release do GitHub.
+
+### 🍎 iPhone (iOS)
+Por política de segurança da Apple, o iOS **não permite instalar arquivos `.ipa` baixados diretamente do GitHub** em iPhones comuns. Para instalar/testar no iPhone, existem dois caminhos oficiais:
+
+- **Testar gratuitamente agora (via Expo Go):** instale o app **Expo Go** na App Store e abra o projeto via `npm start` (ou via link publicado com `npx eas-cli@latest update`).
+- **Instalação oficial sem Expo Go (TestFlight / App Store):** requer uma conta **Apple Developer** para gerar o build assinado na nuvem (`npx eas-cli@latest build -p ios --profile production`) e distribuir por link público do **TestFlight** (até 10.000 testadores) ou pela **App Store**.
+
+---
+
+## 🚀 Como Rodar em Modo Desenvolvimento (Expo Go)
 
 ### Pré-requisitos
 - [Node.js](https://nodejs.org/) (v20+ recomendado)
@@ -118,7 +144,7 @@ Com o celular e o computador na mesma rede Wi-Fi, leia o **QR Code** exibido no 
 - [x] **Fase 3:** Banco SQLite local, catálogo compartilhado de exercícios e fichas de treino das 4 personas
 - [x] **Fase 4:** Onboarding, navegação por 5 abas, Perfil com foto/avatares caricatos, Evolução Corporal multi-métrica com gráfico, Player interativo, Conquistas, FitCoins, Loja de Personas e Histórico
 - [x] **Fase 5:** Mídia visual nos 26 exercícios (ilustrações + guias animados + player de YouTube embutido), ergonomia no celular (`expo-keep-awake` + `expo-haptics`), 15 suítes de testes (incl. React Native Testing Library) e validação real
-- [ ] **Fase 6:** Revisão final das artes, preparação e publicação na Google Play e App Store
+- [ ] **Fase 6:** Preparação técnica concluída (ícone, splash escuro, `eas.json`, Política de Privacidade, tela Sobre e kit de loja) — pendente revisão final das artes das personas e build/envio via EAS na Google Play e App Store
 - [ ] **Fase 7 (v2):** Cadastro online, sincronização na nuvem e acompanhamento da evolução dos participantes
 
 ---

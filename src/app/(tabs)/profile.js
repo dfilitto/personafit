@@ -614,6 +614,20 @@ export default function ProfileTabScreen() {
               Rever apresentação inicial do PersonaFit
             </Text>
           </Pressable>
+
+          <Pressable
+            onPress={() => router.push('/about')}
+            style={styles.reviewIntroBtn}
+          >
+            <MaterialCommunityIcons
+              name="shield-check-outline"
+              size={16}
+              color={COLORS.textSecondary}
+            />
+            <Text style={styles.reviewIntroText}>
+              Sobre o PersonaFit & Privacidade
+            </Text>
+          </Pressable>
         </ScrollView>
       </KeyboardAvoidingView>
 
