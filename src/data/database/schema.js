@@ -1,5 +1,5 @@
 export const DATABASE_NAME = 'personafit.db';
-export const LATEST_SCHEMA_VERSION = 3;
+export const LATEST_SCHEMA_VERSION = 4;
 
 export const MIGRATIONS = [
   {
@@ -175,6 +175,38 @@ export const MIGRATIONS = [
 
         ALTER TABLE user_profile
           ADD COLUMN weight_kg REAL;
+      `);
+    },
+  },
+  {
+    version: 4,
+    async up(db) {
+      await db.execAsync(`
+        ALTER TABLE user_profile
+          ADD COLUMN avatar_type TEXT NOT NULL DEFAULT 'preset';
+
+        ALTER TABLE user_profile
+          ADD COLUMN avatar_value TEXT NOT NULL DEFAULT 'atleta_corredor';
+
+        CREATE TABLE IF NOT EXISTS body_measurements (
+          id TEXT PRIMARY KEY NOT NULL,
+          user_id TEXT NOT NULL,
+          recorded_at TEXT NOT NULL,
+          weight_kg REAL NOT NULL,
+          height_cm INTEGER,
+          bmi REAL,
+          waist_cm REAL,
+          chest_cm REAL,
+          arm_cm REAL,
+          hip_cm REAL,
+          note TEXT,
+          updated_at TEXT NOT NULL,
+          sync_status TEXT NOT NULL DEFAULT 'pending',
+          FOREIGN KEY (user_id) REFERENCES user_profile(id) ON DELETE CASCADE
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_body_measurements_user_recorded
+          ON body_measurements (user_id, recorded_at DESC);
       `);
     },
   },

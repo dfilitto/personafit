@@ -2,10 +2,13 @@ import { EXERCISES } from '../../catalog/exercises';
 import { PERSONAS } from '../../catalog/personas';
 import { WORKOUT_TEMPLATES } from '../../catalog/workouts';
 import {
+  addBodyMeasurement,
   completeOnboarding,
   completeWorkoutSession,
+  deleteBodyMeasurement,
   getAchievementsWithProgress,
   getAllExercises,
+  getBodyMeasurements,
   getFitCoinTransactions,
   getPersonasWithStatus,
   getUnlockedPersonaIds,
@@ -18,6 +21,7 @@ import {
   setActivePersona,
   unlockPersona,
   updateDisplayName,
+  updateUserAvatar,
   updateUserProfile,
 } from '../../repositories';
 import { initializeDatabase } from '../initializeDatabase';
@@ -206,6 +210,75 @@ describe('SQLite migrations, seed, and local repositories', () => {
         category: 'Peso adequado',
         tone: 'success',
       });
+
+      // Saving a new weight from profile also logs an automatic body measurement
+      const autoMeasurements = await getBodyMeasurements(db, profile.id);
+      expect(autoMeasurements).toHaveLength(1);
+      expect(autoMeasurements[0].weightKg).toBe(78.5);
+      expect(autoMeasurements[0].bmi).toBe(24.8);
+    });
+
+    it('updates preset and custom athlete avatars', async () => {
+      const profile = await getUserProfile(db);
+      expect(profile.avatarType).toBe('preset');
+      expect(profile.avatarValue).toBe('atleta_corredor');
+
+      const withPreset = await updateUserAvatar(db, profile.id, {
+        avatarType: 'preset',
+        avatarValue: 'atleta_forca',
+      });
+      expect(withPreset.avatarType).toBe('preset');
+      expect(withPreset.avatarValue).toBe('atleta_forca');
+
+      const withCustom = await updateUserAvatar(db, profile.id, {
+        avatarType: 'custom',
+        avatarValue: 'file:///user/photo.jpg',
+      });
+      expect(withCustom.avatarType).toBe('custom');
+      expect(withCustom.avatarValue).toBe('file:///user/photo.jpg');
+    });
+
+    it('records, lists with deltas, and deletes body measurements', async () => {
+      const profile = await getUserProfile(db);
+
+      const m1 = await addBodyMeasurement(db, {
+        userId: profile.id,
+        weightKg: 82.0,
+        heightCm: 180,
+        waistCm: 88,
+        note: 'Início',
+        recordedAt: '2026-12-01T09:00:00.000Z',
+      });
+      const m2 = await addBodyMeasurement(db, {
+        userId: profile.id,
+        weightKg: 80.5,
+        waistCm: 86.5,
+        chestCm: 100,
+        armCm: 36,
+        hipCm: 97,
+        note: 'Duas semanas depois',
+        recordedAt: '2026-12-15T09:00:00.000Z',
+      });
+
+      const list = await getBodyMeasurements(db, profile.id);
+      expect(list).toHaveLength(2);
+      expect(list[0].id).toBe(m2.id);
+      expect(list[0].deltaWeightKg).toBe(-1.5);
+      expect(list[0].bmi).toBe(24.8);
+      expect(list[1].id).toBe(m1.id);
+      expect(list[1].deltaWeightKg).toBeNull();
+
+      const profileAfter = await getUserProfile(db);
+      expect(profileAfter.weightKg).toBe(80.5);
+      expect(profileAfter.heightCm).toBe(180);
+
+      await deleteBodyMeasurement(db, profile.id, m2.id);
+      const afterDelete = await getBodyMeasurements(db, profile.id);
+      expect(afterDelete).toHaveLength(1);
+      expect(afterDelete[0].id).toBe(m1.id);
+
+      const profileReverted = await getUserProfile(db);
+      expect(profileReverted.weightKg).toBe(82.0);
     });
   });
 

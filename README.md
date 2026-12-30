@@ -41,8 +41,8 @@ Treinar não precisa ser genérico nem entediante. No **PersonaFit**, você esco
 | :--- | :--- |
 | **Framework Mobile** | React Native + Expo (SDK 58, JavaScript puro) |
 | **Navegação** | Expo Router (`src/app/`) |
-| **Banco de Dados Local** | `expo-sqlite` (Local-First com migrações versionadas) |
-| **Mídia (Imagens e Mini-Vídeos)** | `expo-image` e `expo-video` |
+| **Banco de Dados Local** | `expo-sqlite` (Local-First com migrações versionadas v1–v4) |
+| **Mídia & Foto de Perfil** | `expo-image`, `expo-video` e `expo-image-picker` |
 | **Qualidade & Testes** | ESLint (`eslint-config-expo`), Jest (`jest-expo`), React Native Testing Library |
 | **CI/CD** | GitHub Actions ([.github/workflows/ci.yml](./.github/workflows/ci.yml)) |
 
@@ -54,18 +54,21 @@ Treinar não precisa ser genérico nem entediante. No **PersonaFit**, você esco
 personafit/
 ├── .github/workflows/    # Pipeline de CI (ESLint + Jest)
 ├── assets/
+│   ├── avatars/          # 6 avatares caricatos originais para o perfil do atleta
 │   └── personas/         # Avatares das personas
 ├── docs/
 │   └── PROJECT_SPEC.md   # Especificação completa, diagramas e roadmap
 ├── src/
-│   ├── app/              # Telas e rotas do Expo Router
+│   ├── app/              # Telas e rotas do Expo Router (onboarding, 5 abas, treino e medidas)
 │   ├── components/       # Componentes visuais reutilizáveis
 │   ├── data/
-│   │   ├── catalog/      # Catálogo de personas, exercícios e treinos
-│   │   ├── database/     # SQLite, migrações e seed inicial
+│   │   ├── catalog/      # Catálogo de personas, avatares, exercícios, treinos e conquistas
+│   │   ├── database/     # SQLite, migrações versionadas e seed inicial
+│   │   ├── media/        # MediaResolver (abstração local -> CDN)
 │   │   └── repositories/ # Camada de acesso a dados (local -> nuvem)
-│   ├── domain/           # Regras puras (FitCoins, XP, streak, falas) + testes
-│   └── theme/            # Paleta de cores e tokens visuais
+│   ├── domain/           # Regras puras (FitCoins, XP, streak, falas, perfil e medidas) + testes
+│   ├── theme/            # Paleta de cores e tokens visuais
+│   └── utils/            # Formatadores e gerador de UUIDs
 └── package.json
 ```
 
@@ -111,7 +114,7 @@ Com o celular e o computador na mesma rede Wi-Fi, leia o **QR Code** exibido no 
 - [x] **Fase 1:** Definição do produto, personas, gamificação e arquitetura ([especificação](./docs/PROJECT_SPEC.md))
 - [x] **Fase 2:** Setup Expo (JS), Expo Router, avatares, motor de gamificação, Jest, ESLint e CI no GitHub
 - [x] **Fase 3:** Banco SQLite local, catálogo compartilhado de exercícios e fichas de treino das 4 personas
-- [x] **Fase 4:** Onboarding, navegação por abas, Player de treino interativo (cronômetro, descanso e falas), Conquistas, FitCoins, Loja de Personas e Histórico
+- [x] **Fase 4:** Onboarding, navegação por 5 abas, Perfil com foto/avatares caricatos, Evolução Corporal multi-métrica com gráfico, Player interativo, Conquistas, FitCoins, Loja de Personas e Histórico
 - [ ] **Fase 5:** Ampliação de testes automatizados e validação ponta a ponta em dispositivo real
 - [ ] **Fase 6:** Revisão final das artes, preparação e publicação na Google Play e App Store
 - [ ] **Fase 7 (v2):** Cadastro online, sincronização na nuvem e acompanhamento da evolução dos participantes

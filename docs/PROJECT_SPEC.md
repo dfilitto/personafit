@@ -96,6 +96,8 @@ erDiagram
     USER_PROFILE ||--o{ FITCOIN_TRANSACTION : "movimenta"
     USER_PROFILE ||--o{ UNLOCKED_PERSONA : "desbloqueia"
     PERSONA ||--o{ UNLOCKED_PERSONA : "liberada"
+    USER_PROFILE ||--o{ USER_ACHIEVEMENT : "conquista"
+    USER_PROFILE ||--o{ BODY_MEASUREMENT : "registra_medidas"
 
     EXERCISE {
         string id PK
@@ -142,10 +144,45 @@ erDiagram
         string id PK
         string display_name
         string active_persona_id FK
+        string avatar_type
+        string avatar_value
+        string fitness_goal
+        string experience_level
+        int weekly_goal_days
+        int age
+        int height_cm
+        float weight_kg
+        int onboarding_completed
         int fitcoins_balance
         int total_xp
         int current_streak
+        int best_streak
         string last_workout_date
+        string updated_at
+        string sync_status
+    }
+
+    BODY_MEASUREMENT {
+        string id PK
+        string user_id FK
+        string recorded_at
+        float weight_kg
+        int height_cm
+        float bmi
+        float waist_cm
+        float chest_cm
+        float arm_cm
+        float hip_cm
+        string note
+        string updated_at
+        string sync_status
+    }
+
+    USER_ACHIEVEMENT {
+        string id PK
+        string user_id FK
+        string achievement_id
+        string unlocked_at
         string updated_at
         string sync_status
     }
@@ -169,8 +206,8 @@ erDiagram
 
 - **Framework:** React Native + **Expo (SDK 58)** em **JavaScript puro**
 - **Navegação:** **Expo Router** (`src/app/`)
-- **Persistência Local:** `expo-sqlite` com migrações versionadas
-- **Mídia:** `expo-video` (mini-vídeos em loop) + `expo-image` (imagens com cache)
+- **Persistência Local:** `expo-sqlite` com migrações versionadas (`v1` → `v4`)
+- **Mídia & Foto de Perfil:** `expo-video`, `expo-image` e `expo-image-picker` (foto da galeria/câmera + 6 avatares caricatos)
 - **Qualidade & CI:** ESLint (`eslint-config-expo`), Jest (`jest-expo`), React Native Testing Library e GitHub Actions
 
 ### Fluxo de Telas do MVP
@@ -184,8 +221,9 @@ flowchart LR
     E --> B
     B --> F["Aba Personas (Elenco & Loja)"]
     B --> G["Aba Conquistas & FitCoins"]
-    B --> H["Aba Historico"]
-    B --> I["Aba Perfil do Atleta"]
+    B --> H["Aba Historico (Meta Semanal & Sessoes)"]
+    B --> I["Aba Perfil do Atleta (Foto/Avatares & Medidas)"]
+    I --> J["Evolucao Corporal (Grafico Multi-Metrica & Historico)"]
 ```
 
 ---
@@ -197,7 +235,7 @@ flowchart LR
 | **Fase 1 — Definição** | ✅ Concluída | Conceito do produto, elenco de personas, economia de FitCoins e arquitetura Local-First. |
 | **Fase 2 — Setup & GitHub** | ✅ Concluída | Projeto Expo (JS), Expo Router, avatares iniciais, motor de gamificação, Jest, ESLint, GitHub Actions CI. |
 | **Fase 3 — Núcleo Local & Conteúdo** | ✅ Concluída | Banco SQLite com migrações, catálogo reaproveitável de exercícios e fichas reais das 4 personas. |
-| **Fase 4 — Telas, Player & Mídia** | ✅ Concluída | Onboarding em 3 passos, navegação por 5 abas (incluindo Perfil completo com IMC e meta semanal), Detalhes do Treino, Player interativo com cronômetro/descanso, Recompensa, Conquistas, Loja de Personas e Histórico. |
+| **Fase 4 — Telas, Player & Perfil** | ✅ Concluída | Onboarding em 3 passos, navegação por 5 abas, Perfil do Atleta com foto própria/6 avatares caricatos, Evolução Corporal multi-métrica (Peso, IMC, Cintura, Peitoral, Braço e Quadril com gráfico), Detalhes do Treino, Player interativo com cronômetro/descanso, Recompensa, Conquistas, Loja de Personas e Histórico. |
 | **Fase 5 — Testes & Validação Real** | 🚧 Próxima | Testes unitários e de interface ampliados + mídia real nos exercícios + validação ponta a ponta no celular. |
 | **Fase 6 — Revisão Final & Publicação** | ⏳ Planejada | Revisão final das artes, ícone, splash screen, política de privacidade, build Android/iOS e publicação nas lojas. |
 | **Fase 7 — Evolução Online (v2)** | ⏳ Futuro | Autenticação, sincronização na nuvem, ranking e acompanhamento da evolução dos participantes. |

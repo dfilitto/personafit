@@ -16,14 +16,26 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AvatarPickerModal } from '../../components/AvatarPickerModal';
 import { PersonaAvatar } from '../../components/PersonaAvatar';
 import { XpProgressBar } from '../../components/XpProgressBar';
 import {
+  getPresetAvatarById,
+  resolveUserAvatarSource,
+} from '../../data/catalog/avatars';
+import {
+  getBodyMeasurements,
   getPersonaByIdFromDb,
   getUserProfile,
   resetOnboarding,
+  updateUserAvatar,
   updateUserProfile,
 } from '../../data/repositories';
+import {
+  formatDecimalBr,
+  formatSignedDelta,
+  summarizeMeasurements,
+} from '../../domain/measurements';
 import {
   calculateBmi,
   EXPERIENCE_LEVELS,
@@ -40,8 +52,11 @@ export default function ProfileTabScreen() {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [avatarModalVisible, setAvatarModalVisible] = useState(false);
+
   const [userProfile, setUserProfile] = useState(null);
   const [activePersona, setActivePersona] = useState(null);
+  const [measurementSummary, setMeasurementSummary] = useState(null);
 
   const [displayName, setDisplayName] = useState('');
   const [fitnessGoal, setFitnessGoal] = useState('saude');
@@ -58,14 +73,15 @@ export default function ProfileTabScreen() {
       return;
     }
 
-    const persona = await getPersonaByIdFromDb(
-      db,
-      profile.activePersonaId,
-      profile.id
-    );
+    const [persona, measurements] = await Promise.all([
+      getPersonaByIdFromDb(db, profile.activePersonaId, profile.id),
+      getBodyMeasurements(db, profile.id, 30),
+    ]);
 
     setUserProfile(profile);
     setActivePersona(persona);
+    setMeasurementSummary(summarizeMeasurements(measurements));
+
     setDisplayName(profile.displayName);
     setFitnessGoal(profile.fitnessGoal);
     setExperienceLevel(profile.experienceLevel);
@@ -81,6 +97,30 @@ export default function ProfileTabScreen() {
       loadData();
     }, [loadData])
   );
+
+  async function handleSelectPresetAvatar(presetId) {
+    if (!userProfile) {
+      return;
+    }
+    const updated = await updateUserAvatar(db, userProfile.id, {
+      avatarType: 'preset',
+      avatarValue: presetId,
+    });
+    setUserProfile(updated);
+    setAvatarModalVisible(false);
+  }
+
+  async function handleSelectCustomAvatar(imageValue) {
+    if (!userProfile) {
+      return;
+    }
+    const updated = await updateUserAvatar(db, userProfile.id, {
+      avatarType: 'custom',
+      avatarValue: imageValue,
+    });
+    setUserProfile(updated);
+    setAvatarModalVisible(false);
+  }
 
   async function handleSave() {
     if (!userProfile || saving) {
@@ -104,11 +144,20 @@ export default function ProfileTabScreen() {
         heightCm,
         weightKg: weightKg.replace(',', '.'),
       });
+      const updatedMeasurements = await getBodyMeasurements(
+        db,
+        userProfile.id,
+        30
+      );
       setUserProfile(updated);
+      setMeasurementSummary(summarizeMeasurements(updatedMeasurements));
       setAge(updated.age ? String(updated.age) : '');
       setHeightCm(updated.heightCm ? String(updated.heightCm) : '');
       setWeightKg(updated.weightKg ? String(updated.weightKg) : '');
-      Alert.alert('Perfil salvo!', 'Seus dados foram atualizados localmente.');
+      Alert.alert(
+        'Perfil salvo!',
+        'Seus dados foram atualizados e o peso foi sincronizado com seu histórico de medidas.'
+      );
     } finally {
       setSaving(false);
     }
@@ -133,7 +182,20 @@ export default function ProfileTabScreen() {
   const liveBmi = calculateBmi(weightKg.replace(',', '.'), heightCm);
   const currentGoalMeta = getFitnessGoalById(fitnessGoal);
   const currentLevelMeta = getExperienceLevelById(experienceLevel);
-  const accentColor = activePersona?.accentColor || COLORS.fitCoin;
+
+  const userAvatarSource = resolveUserAvatarSource({
+    avatarType: userProfile.avatarType,
+    avatarValue: userProfile.avatarValue,
+  });
+  const avatarAccentColor =
+    userProfile.avatarType === 'preset'
+      ? getPresetAvatarById(userProfile.avatarValue).accentColor
+      : COLORS.fitCoin;
+
+  const deltaStartText = formatSignedDelta(
+    measurementSummary?.weightDeltaFromStart,
+    'kg'
+  );
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
@@ -149,39 +211,110 @@ export default function ProfileTabScreen() {
           <View>
             <Text style={styles.title}>Perfil do Atleta</Text>
             <Text style={styles.subtitle}>
-              Personalize seus dados, meta semanal e medidas corporais
+              Sua foto, metas pessoais e acompanhamento corporal
             </Text>
           </View>
 
-          <View style={[styles.summaryCard, { borderColor: accentColor }]}>
+          <View style={[styles.summaryCard, { borderColor: avatarAccentColor }]}>
             <View style={styles.summaryTop}>
-              {activePersona ? (
+              <Pressable
+                onPress={() => setAvatarModalVisible(true)}
+                style={styles.avatarTouchable}
+              >
                 <PersonaAvatar
-                  source={activePersona.avatar}
-                  size={64}
-                  accentColor={accentColor}
-                  borderWidth={2}
+                  source={userAvatarSource}
+                  size={74}
+                  accentColor={avatarAccentColor}
+                  borderWidth={2.5}
                 />
-              ) : null}
+                <View style={styles.cameraBadge}>
+                  <MaterialCommunityIcons
+                    name="camera"
+                    size={14}
+                    color={COLORS.background}
+                  />
+                </View>
+              </Pressable>
+
               <View style={styles.summaryInfo}>
                 <Text style={styles.athleteName}>
                   {displayName.trim() || userProfile.displayName}
                 </Text>
-                <Text style={[styles.athleteGoal, { color: accentColor }]}>
+                <Text style={[styles.athleteGoal, { color: avatarAccentColor }]}>
                   {currentGoalMeta.label} • {currentLevelMeta.label}
                 </Text>
-                <Text style={styles.athleteMeta}>
-                  Meta: {weeklyGoalDays}x por semana • {userProfile.fitCoinsBalance} FitCoins
-                </Text>
+
+                {activePersona ? (
+                  <View style={styles.coachPill}>
+                    <MaterialCommunityIcons
+                      name="account-star-outline"
+                      size={13}
+                      color={activePersona.accentColor}
+                    />
+                    <Text style={styles.coachPillText}>
+                      Treinando com {activePersona.name}
+                    </Text>
+                  </View>
+                ) : null}
+
+                <Pressable
+                  onPress={() => setAvatarModalVisible(true)}
+                  style={styles.changePhotoLink}
+                >
+                  <Text style={styles.changePhotoText}>
+                    Trocar foto ou avatar caricato
+                  </Text>
+                </Pressable>
               </View>
             </View>
 
             <XpProgressBar
               levelInfo={userProfile.levelInfo}
-              accentColor={accentColor}
+              accentColor={avatarAccentColor}
               compact
             />
           </View>
+
+          <Pressable
+            onPress={() => router.push('/measurements')}
+            style={({ pressed }) => [
+              styles.evolutionBanner,
+              pressed && { backgroundColor: COLORS.surfaceElevated },
+            ]}
+          >
+            <View style={styles.evolutionLeft}>
+              <View style={styles.evolutionIconBox}>
+                <MaterialCommunityIcons
+                  name="chart-timeline-variant"
+                  size={22}
+                  color={COLORS.xp}
+                />
+              </View>
+              <View style={styles.evolutionTextGroup}>
+                <Text style={styles.evolutionTitle}>
+                  Histórico & Evolução Corporal
+                </Text>
+                <Text style={styles.evolutionSub}>
+                  {measurementSummary && measurementSummary.count > 0
+                    ? `${measurementSummary.count} ${
+                        measurementSummary.count === 1
+                          ? 'medição salva'
+                          : 'medições salvas'
+                      } • Atual: ${formatDecimalBr(
+                        measurementSummary.latest.weightKg
+                      )} kg${
+                        deltaStartText ? ` (${deltaStartText} desde o início)` : ''
+                      }`
+                    : 'Registre peso e medidas (cintura, braço, peitoral) para ver seu avanço'}
+                </Text>
+              </View>
+            </View>
+            <MaterialCommunityIcons
+              name="chevron-right"
+              size={22}
+              color={COLORS.textSecondary}
+            />
+          </Pressable>
 
           <View style={styles.sectionCard}>
             <Text style={styles.sectionHeading}>Identidade & Rotina</Text>
@@ -312,12 +445,14 @@ export default function ProfileTabScreen() {
 
           <View style={styles.sectionCard}>
             <View style={styles.sectionHeadingRow}>
-              <Text style={styles.sectionHeading}>Medidas Corporais</Text>
-              <Text style={styles.optionalTag}>Opcional</Text>
+              <Text style={styles.sectionHeading}>Medidas Atuais</Text>
+              <Pressable onPress={() => router.push('/measurements')}>
+                <Text style={styles.linkText}>Ver histórico completo</Text>
+              </Pressable>
             </View>
             <Text style={styles.sectionHelper}>
-              Preencha altura e peso para visualizar seu IMC estimado e
-              acompanhar sua evolução.
+              Ao alterar seu peso aqui e salvar, um novo marco é adicionado
+              automaticamente ao seu histórico de evolução.
             </Text>
 
             <View style={styles.metricsRow}>
@@ -384,6 +519,71 @@ export default function ProfileTabScreen() {
                 </Text>
               </View>
             ) : null}
+
+            {measurementSummary &&
+            measurementSummary.circumferenceSummaries.length > 0 ? (
+              <View style={styles.circumferenceSection}>
+                <View style={styles.circumferenceHeader}>
+                  <Text style={styles.circumferenceHeading}>
+                    Últimas circunferências registradas
+                  </Text>
+                  <Pressable onPress={() => router.push('/measurements')}>
+                    <Text style={styles.linkText}>Atualizar</Text>
+                  </Pressable>
+                </View>
+                <View style={styles.circumferenceGrid}>
+                  {measurementSummary.circumferenceSummaries.map((metric) => {
+                    const delta = formatSignedDelta(
+                      metric.deltaFromStart,
+                      metric.unit
+                    );
+                    return (
+                      <Pressable
+                        key={metric.key}
+                        onPress={() => router.push('/measurements')}
+                        style={styles.circumferenceTile}
+                      >
+                        <Text style={styles.circumferenceLabel}>
+                          {metric.label}
+                        </Text>
+                        <Text style={styles.circumferenceValue}>
+                          {formatDecimalBr(metric.latestValue)} cm
+                        </Text>
+                        {delta ? (
+                          <Text
+                            style={[
+                              styles.circumferenceDelta,
+                              { color: metric.color },
+                            ]}
+                          >
+                            {delta}
+                          </Text>
+                        ) : null}
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            ) : (
+              <Pressable
+                onPress={() => router.push('/measurements')}
+                style={styles.addCircumferencePrompt}
+              >
+                <MaterialCommunityIcons
+                  name="tape-measure"
+                  size={16}
+                  color={COLORS.xp}
+                />
+                <Text style={styles.addCircumferenceText}>
+                  Registrar cintura, peitoral, braço e quadril
+                </Text>
+                <MaterialCommunityIcons
+                  name="chevron-right"
+                  size={16}
+                  color={COLORS.textMuted}
+                />
+              </Pressable>
+            )}
           </View>
 
           <Pressable
@@ -416,6 +616,15 @@ export default function ProfileTabScreen() {
           </Pressable>
         </ScrollView>
       </KeyboardAvoidingView>
+
+      <AvatarPickerModal
+        visible={avatarModalVisible}
+        avatarType={userProfile.avatarType}
+        avatarValue={userProfile.avatarValue}
+        onSelectPreset={handleSelectPresetAvatar}
+        onSelectCustomImage={handleSelectCustomAvatar}
+        onClose={() => setAvatarModalVisible(false)}
+      />
     </SafeAreaView>
   );
 }
@@ -459,11 +668,27 @@ const styles = StyleSheet.create({
   summaryTop: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 14,
+  },
+  avatarTouchable: {
+    position: 'relative',
+  },
+  cameraBadge: {
+    position: 'absolute',
+    right: -4,
+    bottom: -4,
+    width: 26,
+    height: 26,
+    borderRadius: 999,
+    backgroundColor: COLORS.fitCoin,
+    borderWidth: 2,
+    borderColor: COLORS.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   summaryInfo: {
     flex: 1,
-    gap: 2,
+    gap: 3,
   },
   athleteName: {
     fontSize: 20,
@@ -474,10 +699,63 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
   },
-  athleteMeta: {
+  coachPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    marginTop: 2,
+  },
+  coachPillText: {
+    fontSize: 11,
+    color: COLORS.textSecondary,
+    fontWeight: '600',
+  },
+  changePhotoLink: {
+    marginTop: 3,
+  },
+  changePhotoText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: COLORS.fitCoin,
+  },
+  evolutionBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    backgroundColor: COLORS.surface,
+    borderRadius: 18,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: COLORS.xp,
+  },
+  evolutionLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    flex: 1,
+  },
+  evolutionIconBox: {
+    width: 44,
+    height: 44,
+    borderRadius: 13,
+    backgroundColor: COLORS.surfaceElevated,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  evolutionTextGroup: {
+    flex: 1,
+    gap: 2,
+  },
+  evolutionTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: COLORS.textPrimary,
+  },
+  evolutionSub: {
     fontSize: 12,
     color: COLORS.textSecondary,
-    marginTop: 2,
+    lineHeight: 17,
   },
   sectionCard: {
     backgroundColor: COLORS.surface,
@@ -497,14 +775,10 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: COLORS.textPrimary,
   },
-  optionalTag: {
-    fontSize: 11,
+  linkText: {
+    fontSize: 12,
     fontWeight: '700',
-    color: COLORS.textMuted,
-    backgroundColor: COLORS.background,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 999,
+    color: COLORS.xp,
   },
   sectionHelper: {
     fontSize: 12,
@@ -627,6 +901,65 @@ const styles = StyleSheet.create({
   bmiValue: {
     fontSize: 26,
     fontWeight: '800',
+  },
+  circumferenceSection: {
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+    paddingTop: 12,
+    gap: 10,
+  },
+  circumferenceHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  circumferenceHeading: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.textSecondary,
+  },
+  circumferenceGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    justifyContent: 'space-between',
+  },
+  circumferenceTile: {
+    width: '48%',
+    backgroundColor: COLORS.background,
+    borderRadius: 12,
+    padding: 10,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    gap: 2,
+  },
+  circumferenceLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: COLORS.textMuted,
+  },
+  circumferenceValue: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: COLORS.textPrimary,
+  },
+  circumferenceDelta: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  addCircumferencePrompt: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+  },
+  addCircumferenceText: {
+    flex: 1,
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.textSecondary,
   },
   saveButton: {
     flexDirection: 'row',

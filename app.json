@@ -27,7 +27,15 @@
       "expo-router",
       "expo-sqlite",
       "expo-video",
-      "expo-image"
+      "expo-image",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "O PersonaFit acessa suas fotos para personalizar o avatar do seu perfil.",
+          "cameraPermission": "O PersonaFit acessa a câmera para tirar uma foto para o seu perfil.",
+          "microphonePermission": false
+        }
+      ]
     ]
   }
 }

@@ -52,6 +52,8 @@ function mapUserProfileRow(row) {
     id: row.id,
     displayName: row.display_name,
     activePersonaId: row.active_persona_id,
+    avatarType: row.avatar_type || 'preset',
+    avatarValue: row.avatar_value || 'atleta_corredor',
     fitCoinsBalance: row.fitcoins_balance,
     totalXp: row.total_xp,
     currentStreak: row.current_streak,
@@ -105,6 +107,28 @@ export async function updateDisplayName(
   return getUserProfile(db);
 }
 
+export async function updateUserAvatar(
+  db,
+  userId,
+  { avatarType = 'preset', avatarValue = 'atleta_corredor' },
+  now = new Date().toISOString()
+) {
+  const safeType = avatarType === 'custom' ? 'custom' : 'preset';
+  const safeValue = String(avatarValue || '').trim() || 'atleta_corredor';
+
+  await db.runAsync(
+    `UPDATE user_profile
+     SET avatar_type = ?,
+         avatar_value = ?,
+         updated_at = ?,
+         sync_status = 'pending'
+     WHERE id = ?`,
+    [safeType, safeValue, now, userId]
+  );
+
+  return getUserProfile(db);
+}
+
 export async function updateUserProfile(
   db,
   userId,
@@ -133,30 +157,67 @@ export async function updateUserProfile(
   const safeHeightCm = sanitizeNullableInt(heightCm, 100, 250);
   const safeWeightKg = sanitizeNullableFloat(weightKg, 20, 350);
 
-  await db.runAsync(
-    `UPDATE user_profile
-     SET display_name = ?,
-         fitness_goal = ?,
-         experience_level = ?,
-         weekly_goal_days = ?,
-         age = ?,
-         height_cm = ?,
-         weight_kg = ?,
-         updated_at = ?,
-         sync_status = 'pending'
-     WHERE id = ?`,
-    [
-      trimmedName,
-      safeGoal,
-      safeLevel,
-      safeWeeklyGoal,
-      safeAge,
-      safeHeightCm,
-      safeWeightKg,
-      now,
-      userId,
-    ]
+  const latestMeasurement = await db.getFirstAsync(
+    `SELECT weight_kg, height_cm
+     FROM body_measurements
+     WHERE user_id = ?
+     ORDER BY recorded_at DESC
+     LIMIT 1`,
+    [userId]
   );
+
+  const shouldRecordMeasurement =
+    safeWeightKg !== null &&
+    (!latestMeasurement ||
+      latestMeasurement.weight_kg !== safeWeightKg ||
+      (safeHeightCm !== null && latestMeasurement.height_cm !== safeHeightCm));
+
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(
+      `UPDATE user_profile
+       SET display_name = ?,
+           fitness_goal = ?,
+           experience_level = ?,
+           weekly_goal_days = ?,
+           age = ?,
+           height_cm = ?,
+           weight_kg = ?,
+           updated_at = ?,
+           sync_status = 'pending'
+       WHERE id = ?`,
+      [
+        trimmedName,
+        safeGoal,
+        safeLevel,
+        safeWeeklyGoal,
+        safeAge,
+        safeHeightCm,
+        safeWeightKg,
+        now,
+        userId,
+      ]
+    );
+
+    if (shouldRecordMeasurement) {
+      const bmiInfo = calculateBmi(safeWeightKg, safeHeightCm);
+      await db.runAsync(
+        `INSERT INTO body_measurements (
+          id, user_id, recorded_at, weight_kg, height_cm, bmi,
+          note, updated_at, sync_status
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending')`,
+        [
+          generateId(),
+          userId,
+          now,
+          safeWeightKg,
+          safeHeightCm,
+          bmiInfo ? bmiInfo.value : null,
+          'Atualização pelo Perfil',
+          now,
+        ]
+      );
+    }
+  });
 
   return getUserProfile(db);
 }

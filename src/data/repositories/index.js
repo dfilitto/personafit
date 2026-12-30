@@ -11,6 +11,11 @@ export {
   getWorkoutsByPersona,
 } from './catalogRepository';
 export {
+  addBodyMeasurement,
+  deleteBodyMeasurement,
+  getBodyMeasurements,
+} from './measurementRepository';
+export {
   completeOnboarding,
   getUnlockedPersonaIds,
   getUserProfile,
@@ -18,6 +23,7 @@ export {
   setActivePersona,
   unlockPersona,
   updateDisplayName,
+  updateUserAvatar,
   updateUserProfile,
 } from './userRepository';
 export {

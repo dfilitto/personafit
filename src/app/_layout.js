@@ -25,6 +25,13 @@ export default function RootLayout() {
           />
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen
+            name="measurements"
+            options={{
+              title: 'Evolução Corporal',
+              headerBackTitle: 'Perfil',
+            }}
+          />
+          <Stack.Screen
             name="workout/[id]"
             options={{
               title: 'Detalhes do Treino',
